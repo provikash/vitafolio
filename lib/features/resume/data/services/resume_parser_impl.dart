@@ -514,23 +514,12 @@ class ResumeParserImpl implements ResumeParser {
       // 2. beginbfrange ... endbfrange
       final bfrangeSection = RegExp(r'beginbfrange([\s\S]*?)endbfrange');
       final bfrangeReg = RegExp(r'<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>');
+      // Array-style bfrange: <srcStart> <srcEnd> [ <dst1> <dst2> ... ]
+      final arrayRangeReg = RegExp(r'<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*\[([\s\S]*?)\]');
       for (final sec in bfrangeSection.allMatches(decStr)) {
         final secContent = sec.group(1)!;
-        for (final m in bfrangeReg.allMatches(secContent)) {
-          final start = int.parse(m.group(1)!, radix: 16);
-          final end = int.parse(m.group(2)!, radix: 16);
-          final dstStart = int.parse(m.group(3)!, radix: 16);
-          for (int code = start; code <= end; code++) {
-            final src = code.toRadixString(16).toUpperCase().padLeft(4, '0');
-            final dst = String.fromCharCode(dstStart + (code - start));
-            if (!isIconFont || !cmap.containsKey(src)) {
-              cmap[src] = dst;
-            }
-          }
-        }
 
-        // Array-style bfrange: <srcStart> <srcEnd> [ <dst1> <dst2> ... ]
-        final arrayRangeReg = RegExp(r'<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*\[([\s\S]*?)\]');
+        // Handle array-style entries first.
         for (final m in arrayRangeReg.allMatches(secContent)) {
           final start = int.parse(m.group(1)!, radix: 16);
           final end = int.parse(m.group(2)!, radix: 16);
@@ -554,6 +543,22 @@ class ResumeParserImpl implements ResumeParser {
             }
           }
         }
+
+        // Strip array-style entries so their destination hex tokens inside
+        // [...] are not re-parsed as triple-hex <src> <end> <dstStart> ranges.
+        final rangeOnlyContent = secContent.replaceAll(arrayRangeReg, ' ');
+        for (final m in bfrangeReg.allMatches(rangeOnlyContent)) {
+          final start = int.parse(m.group(1)!, radix: 16);
+          final end = int.parse(m.group(2)!, radix: 16);
+          final dstStart = int.parse(m.group(3)!, radix: 16);
+          for (int code = start; code <= end; code++) {
+            final src = code.toRadixString(16).toUpperCase().padLeft(4, '0');
+            final dst = String.fromCharCode(dstStart + (code - start));
+            if (!isIconFont || !cmap.containsKey(src)) {
+              cmap[src] = dst;
+            }
+          }
+        }
       }
     }
     return cmap;
@@ -565,9 +570,10 @@ class ResumeParserImpl implements ResumeParser {
 
     // If CMap is present, decode glyph IDs using the CMap dictionary
     if (cmap != null && cmap.isNotEmpty) {
-      final sb = StringBuffer();
-      bool matchedAny = false;
+      // Try 4-hex (2-byte) codes first when the length allows it.
       if (clean.length % 4 == 0) {
+        final sb = StringBuffer();
+        bool matchedAny = false;
         for (int i = 0; i < clean.length; i += 4) {
           final code = clean.substring(i, i + 4).toUpperCase();
           if (cmap.containsKey(code)) {
@@ -583,7 +589,12 @@ class ResumeParserImpl implements ResumeParser {
         if (matchedAny) {
           return sb.toString();
         }
-      } else if (clean.length % 2 == 0) {
+      }
+      // Fall back to 2-hex (single-byte) codes — e.g. simple/subset fonts, or
+      // 2-byte strings whose glyph IDs did not resolve above.
+      if (clean.length % 2 == 0) {
+        final sb = StringBuffer();
+        bool matchedAny = false;
         for (int i = 0; i < clean.length; i += 2) {
           final code = clean.substring(i, i + 2).toUpperCase().padLeft(4, '0');
           if (cmap.containsKey(code)) {
@@ -986,8 +997,11 @@ class ResumeParserImpl implements ResumeParser {
     // Rejects long arbitrary numbers like 3247687638375438.
     final phoneReg = RegExp(r'(\+\d{1,4}[\s-]?)?\(?\d{2,5}\)?[\s-]?\d{3,4}[\s-]?\d{3,4}');
 
-    final linkedinReg = RegExp(r'(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-zA-Z0-9_-]+)|(?:LINKEDIN|LinkedIn)[\s\S]{0,20}\/in\/([a-zA-Z0-9_-]+)', caseSensitive: false);
-    final githubReg = RegExp(r'(?:https?:\/\/)?(?:www\.)?github\.com\/([a-zA-Z0-9_-]+)|(?:GITHUB|GitHub)[\s\S]{0,20}\/([a-zA-Z0-9_-]+)', caseSensitive: false);
+    // Second alternative in each pattern captures degraded/label forms (e.g. "GitHub /handle"),
+    // but only across same-line spaces/colon — not an arbitrary gap that could bridge into a
+    // different URL and mis-capture it (e.g. "GitHub linkedin.com/in/jane" -> "github.com/in").
+    final linkedinReg = RegExp(r'(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-zA-Z0-9_-]+)|(?:LINKEDIN|LinkedIn)\s*:?\s*\/in\/([a-zA-Z0-9_-]+)', caseSensitive: false);
+    final githubReg = RegExp(r'(?:https?:\/\/)?(?:www\.)?github\.com\/([a-zA-Z0-9_-]+)|(?:GITHUB|GitHub)\s*:?\s*\/([a-zA-Z0-9_-]+)', caseSensitive: false);
 
     final emailMatch = emailReg.firstMatch(text)?.group(0) ?? '';
     
@@ -1268,14 +1282,30 @@ class ResumeParserImpl implements ResumeParser {
       final isSingleCharOrIcon = line.length <= 2;
       final startsWithLower = line.isNotEmpty && line[0].toLowerCase() == line[0] && RegExp(r'^[a-z]').hasMatch(line);
 
-      final isNewTitle = !isBullet &&
+      final looksLikeTitle = !isBullet &&
           !isDate &&
           !isTechOrLink &&
           !isSingleCharOrIcon &&
           !startsWithLower &&
           line.length >= 4 &&
-          line.length < 65 &&
-          (line.contains('—') || line.contains(' - ') || currentProject == null);
+          line.length < 65;
+
+      // A dashless line is only treated as a new title when it heads a
+      // description block — i.e. the next content line is a bullet. This splits
+      // apart consecutive plain-text project titles without mistaking wrapped
+      // bullet continuations (which are followed by more prose) for titles.
+      final nextLineIsBullet = i + 1 < lines.length &&
+          (lines[i + 1].startsWith('•') ||
+              lines[i + 1].startsWith('-') ||
+              lines[i + 1].startsWith('–') ||
+              lines[i + 1].startsWith('—') ||
+              lines[i + 1].startsWith('*'));
+
+      final isNewTitle = looksLikeTitle &&
+          (currentProject == null ||
+              line.contains('—') ||
+              line.contains(' - ') ||
+              nextLineIsBullet);
 
       if (isNewTitle) {
         if (currentProject != null) {
