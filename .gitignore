@@ -31,7 +31,9 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/flutter/build/
 /coverage/
+/flutter/coverage/
 
 # Symbolication related
 app.*.symbols
@@ -40,6 +42,19 @@ app.*.symbols
 app.*.map.json
 
 # Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+/flutter/android/app/debug
+/flutter/android/app/profile
+/flutter/android/app/release
+/flutter/android/build/
+
+# Environment & Backend
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+key.properties
+/backend/node_modules/
+/backend/dist/

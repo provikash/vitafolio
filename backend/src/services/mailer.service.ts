@@ -1,0 +1,110 @@
+import nodemailer, { type Transporter } from 'nodemailer';
+import type { AppEnv } from '../config/env.js';
+
+export interface MailMessage {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+export interface MailerService {
+  sendVerificationOtp(email: string, fullName: string, otp: string): Promise<void>;
+  sendPasswordResetOtp(email: string, fullName: string, otp: string): Promise<void>;
+}
+
+export class AppMailerService implements MailerService {
+  private readonly transporter: Transporter;
+
+  constructor(private readonly env: AppEnv) {
+    this.transporter = nodemailer.createTransport({
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_SECURE,
+      auth:
+        env.SMTP_USER && env.SMTP_PASS
+          ? { user: env.SMTP_USER, pass: env.SMTP_PASS }
+          : undefined,
+    });
+  }
+
+  async sendVerificationOtp(
+    email: string,
+    fullName: string,
+    otp: string,
+  ): Promise<void> {
+    const subject = 'Verify your Vitafolio email';
+    const text = `Hi ${fullName},\n\nYour Vitafolio verification code is: ${otp}\n\nThis code expires in 15 minutes.`;
+    const html = `
+      <div style="font-family: sans-serif; line-height: 1.5; max-width: 480px;">
+        <h2>Verify your Vitafolio email</h2>
+        <p>Hi ${escapeHtml(fullName)},</p>
+        <p>Use this 6-digit verification code in the Vitafolio app:</p>
+        <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; margin: 16px 0;">${escapeHtml(otp)}</p>
+        <p>This code expires in 15 minutes. If you didn't request this, you can safely ignore this email.</p>
+      </div>
+    `;
+    await this.send({ to: email, subject, text, html });
+  }
+
+  async sendPasswordResetOtp(
+    email: string,
+    fullName: string,
+    otp: string,
+  ): Promise<void> {
+    const subject = 'Reset your Vitafolio password';
+    const text = `Hi ${fullName},\n\nYour Vitafolio password reset code is: ${otp}\n\nThis code expires in 15 minutes.`;
+    const html = `
+      <div style="font-family: sans-serif; line-height: 1.5; max-width: 480px;">
+        <h2>Reset your Vitafolio password</h2>
+        <p>Hi ${escapeHtml(fullName)},</p>
+        <p>Use this 6-digit code to reset your password:</p>
+        <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; margin: 16px 0;">${escapeHtml(otp)}</p>
+        <p>This code expires in 15 minutes. If you didn't request a password reset, you can safely ignore this email.</p>
+      </div>
+    `;
+    await this.send({ to: email, subject, text, html });
+  }
+
+  private async send(message: MailMessage): Promise<void> {
+    if (this.env.RESEND_API_KEY) {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: this.env.EMAIL_FROM,
+          to: [message.to],
+          subject: message.subject,
+          text: message.text,
+          html: message.html,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(`Resend email delivery failed (${response.status}): ${body}`);
+      }
+      return;
+    }
+
+    await this.transporter.sendMail({
+      from: this.env.EMAIL_FROM,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+  }
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}

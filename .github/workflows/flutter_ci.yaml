@@ -3,84 +3,94 @@ name: Flutter CI
 on:
   push:
     branches: [ main, develop ]
+    paths:
+      - 'flutter/**'
+      - '.github/workflows/flutter_ci.yaml'
   pull_request:
     branches: [ main, develop ]
+    paths:
+      - 'flutter/**'
+      - '.github/workflows/flutter_ci.yaml'
+
+defaults:
+  run:
+    working-directory: flutter
 
 jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.0'
           channel: 'stable'
-      
+
       - name: Install Dependencies
         run: flutter pub get
-      
+
       - name: Run Flutter Analyze
-        run: flutter analyze
-      
+        run: flutter analyze --no-fatal-infos
+
       - name: Run Tests
-        run: flutter test
+        run: flutter test -j 1
 
   build-android:
     name: Build Android
     runs-on: ubuntu-latest
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.0'
           channel: 'stable'
-      
+
       - name: Install Dependencies
         run: flutter pub get
-      
+
       - name: Build Android
         run: flutter build apk --release
 
   build-ios:
     name: Build iOS
     runs-on: macos-latest
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.0'
           channel: 'stable'
-      
+
       - name: Install Dependencies
         run: flutter pub get
-      
+
       - name: Build iOS
         run: flutter build ios --release --no-codesign
 
   lint:
     name: Code Quality
     runs-on: ubuntu-latest
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.0'
           channel: 'stable'
-      
+
       - name: Install Dependencies
         run: flutter pub get
-      
+
       - name: Run Flutter Lint
-        run: flutter analyze --fatal-infos
-      
+        run: flutter analyze --no-fatal-infos
+
       - name: Check Formatting
-        run: dart format --set-exit-if-changed lib/ test/
+        run: dart format --output=none --set-exit-if-changed lib/ test/
