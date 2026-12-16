@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vitafolio/features/education/presentation/pages/add_education_page.dart';
 import 'package:vitafolio/features/education/presentation/pages/education_list_page.dart';
+import 'package:vitafolio/features/education/presentation/viewmodels/education_viewmodel.dart';
+import 'package:vitafolio/features/personal_details/presentation/widgets/hybrid_search_dropdown.dart';
 
 void main() {
   Widget buildTestWidget(Widget child) {
@@ -45,6 +47,37 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Please complete required fields (Degree, Field of Study, Institution)'), findsOneWidget);
+    });
+
+    testWidgets('AddEducationPage uses HybridSearchDropdown for Degree and shows Country & State / Region', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildTestWidget(const AddEducationPage(isEditing: false)));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(HybridSearchDropdown, 'Degree *'), findsOneWidget);
+      expect(find.widgetWithText(HybridSearchDropdown, 'Country'), findsOneWidget);
+      expect(find.widgetWithText(HybridSearchDropdown, 'State / Region'), findsOneWidget);
+      expect(find.widgetWithText(HybridSearchDropdown, 'City'), findsOneWidget);
+    });
+
+    test('MockEducationItem preserves location in domain mapping', () {
+      const item = MockEducationItem(
+        id: 'edu-1',
+        degree: 'Bachelor of Technology (B.Tech)',
+        fieldOfStudy: 'Computer Science',
+        institution: 'IIT Delhi',
+        location: 'New Delhi, Delhi, India',
+        dateRange: '2020 - 2024',
+        grade: '8.8 CGPA',
+        description: '',
+      );
+
+      final domain = item.toDomain();
+      expect(domain.location, 'New Delhi, Delhi, India');
+
+      final roundTrip = MockEducationItem.fromDomain(domain);
+      expect(roundTrip.location, 'New Delhi, Delhi, India');
     });
   });
 }

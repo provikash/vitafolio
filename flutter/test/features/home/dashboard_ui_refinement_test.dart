@@ -13,6 +13,8 @@ import 'package:vitafolio/features/auth/presentation/widgets/login_popup_dialog.
 import 'package:vitafolio/shared/widgets/buttons/primary_button.dart';
 import 'package:vitafolio/features/home/view/home_screen.dart';
 import 'package:vitafolio/features/home/widgets/greeting_section.dart';
+import 'package:vitafolio/features/home/widgets/horizontal_template_selector.dart';
+import 'package:vitafolio/features/template_selection/presentation/widgets/template_preview_dialog.dart';
 import 'package:vitafolio/features/resume/domain/entities/resume.dart';
 import 'package:vitafolio/features/resume/domain/repositories/resume_repository.dart';
 import 'package:vitafolio/features/resume/presentation/providers/resume_domain_providers.dart';
@@ -230,5 +232,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(themeModeProvider), ThemeMode.dark);
+  });
+
+  testWidgets('HomeScreen displays template previews and opens TemplatePreviewDialog', (
+    tester,
+  ) async {
+    final fakeAuthRepo = FakeAuthRepository()
+      ..restoredUser = FakeAuthRepository.sampleUser;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          cleanResumeRepositoryProvider.overrideWithValue(
+            _EmptyResumeRepository(),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: _createTestRouter()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HorizontalTemplateSelector), findsOneWidget);
+    expect(find.text('Choose Template'), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_outlined), findsWidgets);
+
+    await tester.tap(find.byIcon(Icons.visibility_outlined).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TemplatePreviewDialog), findsOneWidget);
+    expect(find.text('Use This Template'), findsOneWidget);
   });
 }

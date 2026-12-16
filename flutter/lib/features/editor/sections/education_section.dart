@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:vitafolio/app/constants/app_spacing.dart';
 import 'package:vitafolio/app/constants/app_strings.dart';
+import 'package:vitafolio/core/data/degree_data.dart';
+import 'package:vitafolio/features/personal_details/presentation/widgets/hybrid_search_dropdown.dart';
 import 'package:vitafolio/features/workflow/view_model/workflow_view_model.dart';
 import 'package:vitafolio/shared/widgets/buttons/icon_button.dart';
 import 'package:vitafolio/shared/widgets/buttons/secondary_button.dart';
@@ -84,15 +86,21 @@ class _EducationCard extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
-              label: 'School',
+              label: 'School *',
               initialValue: item.school,
               onChanged: (value) =>
                   notifier.updateEducation(index, item.copyWith(school: value)),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'School name is required'
+                  : null,
             ),
             const SizedBox(height: AppSpacing.md),
-            AppTextField(
+            HybridSearchDropdown(
               label: 'Degree',
+              hintText: 'Select or enter degree',
+              prefixIcon: Icons.school_outlined,
               initialValue: item.degree,
+              items: kGlobalDegreeCatalogue,
               onChanged: (value) =>
                   notifier.updateEducation(index, item.copyWith(degree: value)),
             ),

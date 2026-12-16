@@ -140,8 +140,23 @@ class _AddEducationPageState extends ConsumerState<AddEducationPage> {
         _selectedEndYear = null;
         _isCurrentlyStudying = false;
       }
-      _selectedCity = null;
-      _selectedState = null;
+      if (item != null && item.location.isNotEmpty) {
+        final parts = item.location
+            .split(',')
+            .map((part) => part.trim())
+            .where((part) => part.isNotEmpty)
+            .toList();
+        if (parts.length >= 3) {
+          _selectedCity = parts[0];
+          _selectedState = parts[1];
+          _selectedCountry = parts[2];
+        } else if (parts.length == 2) {
+          _selectedState = parts[0];
+          _selectedCountry = parts[1];
+        } else if (parts.length == 1) {
+          _selectedCountry = parts[0];
+        }
+      }
     }
 
   }
@@ -201,11 +216,18 @@ class _AddEducationPageState extends ConsumerState<AddEducationPage> {
       separator: ' - ',
     );
 
+    final locationText = [
+      _selectedCity,
+      _selectedState,
+      _selectedCountry,
+    ].where((s) => s != null && s.trim().isNotEmpty).map((s) => s!.trim()).join(', ');
+
     final newItem = MockEducationItem(
       id: widget.initialItem?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       degree: _degreeController.text.trim(),
       fieldOfStudy: _fieldOfStudyController.text.trim(),
       institution: _institutionController.text.trim(),
+      location: locationText,
       dateRange: dateRangeText,
       grade: _gradeController.text.trim(),
       description: _descriptionController.text.trim(),
@@ -302,6 +324,7 @@ class _AddEducationPageState extends ConsumerState<AddEducationPage> {
                     // Country, State / Region & City Stacked Location Fields
                     HybridSearchDropdown(
                       label: 'Country',
+                      hintText: 'Select or search country',
                       initialValue: _selectedCountry,
                       items: CascadingLocationData.getCountries(),
                       onChanged: (country) => setState(() {
@@ -313,6 +336,7 @@ class _AddEducationPageState extends ConsumerState<AddEducationPage> {
                     const SizedBox(height: AppSpacing.sm),
                     HybridSearchDropdown(
                       label: 'State / Region',
+                      hintText: 'Select or search state / region',
                       initialValue: _selectedState,
                       items: CascadingLocationData.getStates(_selectedCountry),
                       onChanged: (state) => setState(() {
@@ -323,6 +347,7 @@ class _AddEducationPageState extends ConsumerState<AddEducationPage> {
                     const SizedBox(height: AppSpacing.sm),
                     HybridSearchDropdown(
                       label: 'City',
+                      hintText: 'Select or search city',
                       initialValue: _selectedCity,
                       items: CascadingLocationData.getCities(_selectedCountry, _selectedState),
                       onChanged: (city) =>

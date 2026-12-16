@@ -56,7 +56,7 @@ class PersonalInformationSection extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            label: 'Email',
+            label: 'Email *',
             initialValue: info.email,
             keyboardType: TextInputType.emailAddress,
             onChanged: (value) => ref

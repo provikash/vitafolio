@@ -4,7 +4,7 @@ import 'package:vitafolio/features/experience/presentation/widgets/cascading_loc
 import 'package:vitafolio/features/personal_details/presentation/widgets/hybrid_search_dropdown.dart';
 
 /// Form containing Personal Details input fields.
-/// ONLY Full Name and Phone Number are mandatory (*).
+/// Full Name, Phone Number, and Email Address are mandatory (*).
 /// Everything else is optional.
 class PersonalDetailsForm extends StatelessWidget {
   final GlobalKey<FormState> formKey;
@@ -149,12 +149,12 @@ class PersonalDetailsForm extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Email Address (OPTIONAL - validated only if non-empty)
+          // Email Address * (REQUIRED)
           TextFormField(
             controller: emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
-              labelText: 'Email Address',
+              labelText: 'Email Address *',
               hintText: 'john@example.com',
               prefixIcon: const Icon(Icons.email_outlined),
               border: OutlineInputBorder(
@@ -164,9 +164,9 @@ class PersonalDetailsForm extends StatelessWidget {
             textInputAction: TextInputAction.next,
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return null; // Optional
+                return 'Email address is required';
               }
-              final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+              final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,}$');
               if (!emailRegex.hasMatch(value.trim())) {
                 return 'Please enter a valid email address.';
               }
@@ -178,6 +178,7 @@ class PersonalDetailsForm extends StatelessWidget {
           // Country (OPTIONAL)
           HybridSearchDropdown(
             label: 'Country',
+            hintText: 'Select or search country',
             initialValue: selectedCountry,
             items: countries,
             onChanged: onCountryChanged,
@@ -187,6 +188,7 @@ class PersonalDetailsForm extends StatelessWidget {
           // State / Region (OPTIONAL)
           HybridSearchDropdown(
             label: 'State / Region',
+            hintText: 'Select or search state / region',
             initialValue: selectedState,
             items: states,
             onChanged: onStateChanged,
@@ -196,6 +198,7 @@ class PersonalDetailsForm extends StatelessWidget {
           // City (OPTIONAL)
           HybridSearchDropdown(
             label: 'City',
+            hintText: 'Select or search city',
             initialValue: selectedCity,
             items: cities,
             onChanged: onCityChanged,

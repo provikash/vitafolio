@@ -10,6 +10,7 @@ class MockEducationItem {
   final String degree;
   final String fieldOfStudy;
   final String institution;
+  final String location;
   final String dateRange;
   final String grade;
   final String description;
@@ -19,6 +20,7 @@ class MockEducationItem {
     required this.degree,
     required this.fieldOfStudy,
     required this.institution,
+    this.location = '',
     required this.dateRange,
     required this.grade,
     required this.description,
@@ -36,6 +38,7 @@ class MockEducationItem {
       degree: domain.degree,
       fieldOfStudy: domain.fieldOfStudy,
       institution: domain.institution,
+      location: domain.location,
       dateRange: range,
       grade: domain.grade ?? '',
       description: '', // If domain entity has description, map it here
@@ -67,7 +70,7 @@ class MockEducationItem {
       degree: degree,
       fieldOfStudy: fieldOfStudy,
       institution: institution,
-      location: '', // Add location if needed
+      location: location,
       startYear: start,
       endYear: isPursuing ? '' : end,
       grade: grade,

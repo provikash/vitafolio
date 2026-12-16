@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:vitafolio/app/constants/app_spacing.dart';
+import 'package:vitafolio/core/data/degree_data.dart';
+import 'package:vitafolio/features/personal_details/presentation/widgets/hybrid_search_dropdown.dart';
 
-/// Form component containing Degree, Field of Study, Institution, and Grade text fields.
+/// Form component containing Degree, Field of Study, Institution, and Grade fields.
 class EducationForm extends StatelessWidget {
   final GlobalKey<FormState>? formKey;
   final TextEditingController degreeController;
@@ -25,18 +27,18 @@ class EducationForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Degree Field *
-          TextFormField(
-            controller: degreeController,
-            decoration: InputDecoration(
-              labelText: 'Degree *',
-              hintText: 'e.g. Bachelor of Technology',
-              prefixIcon: const Icon(Icons.school_outlined),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusTextField),
-              ),
-            ),
-            textInputAction: TextInputAction.next,
+          // Degree Field * (Hybrid Dropdown)
+          HybridSearchDropdown(
+            label: 'Degree *',
+            hintText: 'Select or enter degree (e.g. B.Tech)',
+            prefixIcon: Icons.school_outlined,
+            initialValue: degreeController.text.isNotEmpty
+                ? degreeController.text
+                : null,
+            items: kGlobalDegreeCatalogue,
+            onChanged: (value) {
+              degreeController.text = value;
+            },
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
                 return 'Degree is required';
@@ -67,12 +69,12 @@ class EducationForm extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Institution Field *
+          // School / Institution Name Field *
           TextFormField(
             controller: institutionController,
             decoration: InputDecoration(
               labelText: 'Institution Name *',
-              hintText: 'e.g. Indian Institute of Technology',
+              hintText: 'e.g. School, College, or University',
               prefixIcon: const Icon(Icons.account_balance_outlined),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppSpacing.radiusTextField),

@@ -3,20 +3,24 @@ import 'package:flutter/material.dart';
 /// Searchable dropdown with manual text entry option, anchored directly below the field.
 class HybridSearchDropdown extends StatefulWidget {
   final String label;
+  final String? hintText;
   final String? initialValue;
   final List<String> items;
   final ValueChanged<String> onChanged;
   final String? errorText;
   final FormFieldValidator<String>? validator;
+  final IconData prefixIcon;
 
   const HybridSearchDropdown({
     super.key,
     required this.label,
+    this.hintText,
     this.initialValue,
     required this.items,
     required this.onChanged,
     this.errorText,
     this.validator,
+    this.prefixIcon = Icons.search,
   });
 
 
@@ -281,10 +285,10 @@ class _HybridSearchDropdownState extends State<HybridSearchDropdown> {
         focusNode: _focusNode,
         validator: widget.validator,
         decoration: InputDecoration(
-
           labelText: widget.label,
+          hintText: widget.hintText,
           errorText: widget.errorText,
-          prefixIcon: const Icon(Icons.search, size: 20),
+          prefixIcon: Icon(widget.prefixIcon, size: 20),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           suffixIcon: IconButton(
             icon: Icon(_isOpen ? Icons.arrow_drop_up : Icons.arrow_drop_down),

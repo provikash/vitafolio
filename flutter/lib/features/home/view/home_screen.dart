@@ -10,6 +10,7 @@ import 'package:vitafolio/features/auth/presentation/widgets/login_popup_dialog.
 import 'package:vitafolio/features/home/view_model/home_view_model.dart';
 import 'package:vitafolio/features/home/widgets/create_resume_bottom_sheet.dart';
 import 'package:vitafolio/features/home/widgets/dashboard_header.dart';
+import 'package:vitafolio/features/home/widgets/horizontal_template_selector.dart';
 import 'package:vitafolio/features/home/widgets/resume_list.dart';
 import 'package:vitafolio/features/home/widgets/search_bar.dart';
 import 'package:vitafolio/features/home/widgets/section_title.dart';
@@ -161,6 +162,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             const DashboardHeader(),
             const HomeSearchBar(),
+            const SizedBox(height: AppSpacing.sm),
+            const HorizontalTemplateSelector(),
             const SizedBox(height: AppSpacing.md),
             const SectionTitle(title: AppStrings.recentResumes),
             if (resumesEmpty)
