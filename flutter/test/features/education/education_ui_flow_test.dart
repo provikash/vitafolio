@@ -49,16 +49,24 @@ void main() {
       expect(find.text('Please complete required fields (Degree, Field of Study, Institution)'), findsOneWidget);
     });
 
-    testWidgets('AddEducationPage uses HybridSearchDropdown for Degree and shows Country & State / Region', (
+    testWidgets('AddEducationPage uses HybridSearchDropdown for Degree, Field of Study, Institution Name and opens calendar on date tap', (
       tester,
     ) async {
       await tester.pumpWidget(buildTestWidget(const AddEducationPage(isEditing: false)));
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(HybridSearchDropdown, 'Degree *'), findsOneWidget);
+      expect(find.widgetWithText(HybridSearchDropdown, 'Field of Study *'), findsOneWidget);
+      expect(find.widgetWithText(HybridSearchDropdown, 'Institution Name *'), findsOneWidget);
       expect(find.widgetWithText(HybridSearchDropdown, 'Country'), findsOneWidget);
       expect(find.widgetWithText(HybridSearchDropdown, 'State / Region'), findsOneWidget);
       expect(find.widgetWithText(HybridSearchDropdown, 'City'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Start Year *'));
+      await tester.tap(find.text('Start Year *'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatePickerDialog), findsOneWidget);
     });
 
     test('MockEducationItem preserves location in domain mapping', () {

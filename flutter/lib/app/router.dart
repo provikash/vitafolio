@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:vitafolio/features/home/view/all_resumes_screen.dart';
 import 'package:vitafolio/features/home/view/home_screen.dart';
 import 'package:vitafolio/features/preview/view/preview_screen.dart';
 import 'package:vitafolio/features/preview/view/custom_font_page.dart';
@@ -38,6 +39,7 @@ import 'package:vitafolio/features/auth/presentation/pages/verify_email_page.dar
 class AppRoutes {
   static const splash = '/';
   static const home = '/home';
+  static const allResumes = '/resumes';
   static const login = '/login';
   static const register = '/register';
   static const verifyEmail = '/verify-email';
@@ -99,6 +101,11 @@ class AppRouter {
         path: AppRoutes.home,
         name: 'home',
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.allResumes,
+        name: 'all_resumes',
+        builder: (context, state) => const AllResumesScreen(),
       ),
       GoRoute(
         path: AppRoutes.login,

@@ -48,18 +48,18 @@ class EducationForm extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Field of Study Field *
-          TextFormField(
-            controller: fieldOfStudyController,
-            decoration: InputDecoration(
-              labelText: 'Field of Study *',
-              hintText: 'e.g. Computer Science & Engineering',
-              prefixIcon: const Icon(Icons.auto_stories_outlined),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusTextField),
-              ),
-            ),
-            textInputAction: TextInputAction.next,
+          // Field of Study Field * (Hybrid Dropdown)
+          HybridSearchDropdown(
+            label: 'Field of Study *',
+            hintText: 'Select or enter field of study',
+            prefixIcon: Icons.auto_stories_outlined,
+            initialValue: fieldOfStudyController.text.isNotEmpty
+                ? fieldOfStudyController.text
+                : null,
+            items: kGlobalFieldOfStudyCatalogue,
+            onChanged: (value) {
+              fieldOfStudyController.text = value;
+            },
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
                 return 'Field of study is required';
@@ -69,18 +69,18 @@ class EducationForm extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // School / Institution Name Field *
-          TextFormField(
-            controller: institutionController,
-            decoration: InputDecoration(
-              labelText: 'Institution Name *',
-              hintText: 'e.g. School, College, or University',
-              prefixIcon: const Icon(Icons.account_balance_outlined),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusTextField),
-              ),
-            ),
-            textInputAction: TextInputAction.next,
+          // School / Institution Name Field * (Hybrid Dropdown)
+          HybridSearchDropdown(
+            label: 'Institution Name *',
+            hintText: 'Select or enter school / university',
+            prefixIcon: Icons.account_balance_outlined,
+            initialValue: institutionController.text.isNotEmpty
+                ? institutionController.text
+                : null,
+            items: kGlobalInstitutionCatalogue,
+            onChanged: (value) {
+              institutionController.text = value;
+            },
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
                 return 'Institution name is required';

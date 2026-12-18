@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vitafolio/core/templates/models/resume_template.dart';
+import 'package:vitafolio/core/templates/services/template_sync_service.dart';
 
 class TemplateRepository {
-  static final List<ResumeTemplate> _templates = [
+  static final List<ResumeTemplate> _builtInTemplates = [
     const ResumeTemplate(
       id: 'ats',
       name: 'ATS Friendly',
@@ -130,16 +132,34 @@ class TemplateRepository {
     ),
   ];
 
-  /// Returns the list of all templates.
-  List<ResumeTemplate> getTemplates() => _templates;
+  static List<ResumeTemplate> _remoteTemplates = [];
+
+  /// Replaces the in-memory remote templates list (loaded from offline cache or synced).
+  static void setRemoteTemplates(List<ResumeTemplate> templates) {
+    _remoteTemplates = List<ResumeTemplate>.unmodifiable(templates);
+  }
+
+  /// Returns the combined list of built-in and offline-cached remote templates.
+  List<ResumeTemplate> getTemplates() {
+    if (_remoteTemplates.isEmpty) return _builtInTemplates;
+
+    final byId = <String, ResumeTemplate>{
+      for (final tpl in _builtInTemplates) tpl.id: tpl,
+    };
+    for (final remote in _remoteTemplates) {
+      byId[remote.id] = remote;
+    }
+    return byId.values.toList();
+  }
 
   /// Finds a template by its unique ID, safely falling back to defaultTemplate if not found.
   ResumeTemplate getTemplate(String id) {
-    return _templates.firstWhere(
+    final all = getTemplates();
+    return all.firstWhere(
       (t) => t.id == id,
       orElse: () {
         final cleanId = id.toLowerCase();
-        return _templates.firstWhere(
+        return all.firstWhere(
           (t) => cleanId.contains(t.id) || t.id.contains(cleanId),
           orElse: defaultTemplate,
         );
@@ -149,11 +169,39 @@ class TemplateRepository {
 
   /// Returns the default template (ATS Friendly).
   ResumeTemplate defaultTemplate() {
-    return _templates.firstWhere((t) => t.isDefault, orElse: () => _templates.first);
+    final all = getTemplates();
+    return all.firstWhere((t) => t.isDefault, orElse: () => all.first);
   }
 
   /// Checks if a template ID exists in the registry.
   bool contains(String id) {
-    return _templates.any((t) => t.id == id);
+    return getTemplates().any((t) => t.id == id);
   }
 }
+
+class TemplatesNotifier extends StateNotifier<List<ResumeTemplate>> {
+  TemplatesNotifier() : super(TemplateRepository().getTemplates());
+
+  Future<void> loadOfflineAndSync() async {
+    final cached = await TemplateSyncService.instance.loadCachedTemplates();
+    if (cached.isNotEmpty) {
+      TemplateRepository.setRemoteTemplates(cached);
+      state = TemplateRepository().getTemplates();
+    }
+
+    final synced = await TemplateSyncService.instance.syncFromBackend();
+    if (synced != null) {
+      TemplateRepository.setRemoteTemplates(synced);
+      state = TemplateRepository().getTemplates();
+    }
+  }
+
+  void refresh() {
+    state = TemplateRepository().getTemplates();
+  }
+}
+
+final templatesProvider =
+    StateNotifierProvider<TemplatesNotifier, List<ResumeTemplate>>((ref) {
+      return TemplatesNotifier();
+    });

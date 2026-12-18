@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vitafolio/core/templates/models/resume_template.dart';
+import 'package:vitafolio/core/templates/widgets/template_preview_image.dart';
 
 /// Card widget representing an individual resume template item from the real TemplateRepository.
 class TemplateCard extends StatelessWidget {
@@ -63,8 +64,8 @@ class TemplateCard extends StatelessWidget {
                         color: template.accentColor.withValues(alpha: 0.05),
                         child: ClipRRect(
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-                          child: Image.asset(
-                            template.previewAsset,
+                          child: TemplatePreviewImage(
+                            template: template,
                             fit: BoxFit.contain,
                             errorBuilder: (context, error, stackTrace) => Center(
                               child: Icon(

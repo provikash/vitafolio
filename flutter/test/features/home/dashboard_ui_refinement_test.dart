@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitafolio/app/router.dart';
+import 'package:vitafolio/core/templates/widgets/template_preview_image.dart';
 import 'package:vitafolio/core/theme/theme_provider.dart';
 import 'package:vitafolio/core/widgets/app_logo.dart';
 import 'package:vitafolio/features/auth/presentation/pages/account_page.dart';
@@ -10,20 +11,30 @@ import 'package:vitafolio/features/auth/presentation/pages/login_page.dart';
 import 'package:vitafolio/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vitafolio/features/auth/presentation/viewmodels/auth_viewmodel.dart';
 import 'package:vitafolio/features/auth/presentation/widgets/login_popup_dialog.dart';
+import 'package:vitafolio/features/home/view/all_resumes_screen.dart';
 import 'package:vitafolio/shared/widgets/buttons/primary_button.dart';
+import 'package:vitafolio/shared/widgets/cards/resume_card.dart';
+import 'package:vitafolio/shared/widgets/inputs/search_field.dart';
 import 'package:vitafolio/features/home/view/home_screen.dart';
 import 'package:vitafolio/features/home/widgets/greeting_section.dart';
 import 'package:vitafolio/features/home/widgets/horizontal_template_selector.dart';
 import 'package:vitafolio/features/template_selection/presentation/widgets/template_preview_dialog.dart';
+import 'package:vitafolio/features/resume/domain/entities/personal_details.dart';
 import 'package:vitafolio/features/resume/domain/entities/resume.dart';
 import 'package:vitafolio/features/resume/domain/repositories/resume_repository.dart';
+import 'package:vitafolio/features/resume/domain/value_objects/resume_id.dart';
+import 'package:vitafolio/features/resume/domain/value_objects/template_id.dart';
 import 'package:vitafolio/features/resume/presentation/providers/resume_domain_providers.dart';
 
 import '../auth/auth_viewmodel_test.dart';
 
 class _EmptyResumeRepository implements ResumeRepository {
+  _EmptyResumeRepository([this.items = const []]);
+
+  final List<Resume> items;
+
   @override
-  Future<List<Resume>> getAllResumes() async => [];
+  Future<List<Resume>> getAllResumes() async => items;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -36,6 +47,10 @@ GoRouter _createTestRouter({String initialLocation = AppRoutes.home}) {
       GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.allResumes,
+        builder: (context, state) => const AllResumesScreen(),
       ),
       GoRoute(
         path: AppRoutes.account,
@@ -255,12 +270,85 @@ void main() {
 
     expect(find.byType(HorizontalTemplateSelector), findsOneWidget);
     expect(find.text('Choose Template'), findsOneWidget);
+    expect(find.byType(GridView), findsOneWidget);
     expect(find.byIcon(Icons.visibility_outlined), findsWidgets);
 
+    await tester.ensureVisible(find.byIcon(Icons.visibility_outlined).first);
     await tester.tap(find.byIcon(Icons.visibility_outlined).first);
     await tester.pumpAndSettle();
 
     expect(find.byType(TemplatePreviewDialog), findsOneWidget);
     expect(find.text('Use This Template'), findsOneWidget);
+  });
+
+  testWidgets('Resume cards show thumbnails and View All opens AllResumesScreen with search bar', (
+    tester,
+  ) async {
+    final fakeAuthRepo = FakeAuthRepository()
+      ..restoredUser = FakeAuthRepository.sampleUser;
+
+    final sampleResumes = [
+      Resume(
+        id: const ResumeId('res-1'),
+        title: 'Flutter Lead Resume',
+        selectedTemplateId: const TemplateId('modern'),
+        personalDetails: const PersonalDetails(
+          fullName: 'Vikash',
+          jobTitle: 'Senior Flutter Engineer',
+          email: 'vikash@example.com',
+          phoneNumber: '9876543210',
+          address: 'Bengaluru, Karnataka, India',
+        ),
+        createdAt: DateTime(2026, 12, 1),
+        updatedAt: DateTime(2026, 12, 18),
+      ),
+      Resume(
+        id: const ResumeId('res-2'),
+        title: 'Backend Architect CV',
+        selectedTemplateId: const TemplateId('ats'),
+        personalDetails: const PersonalDetails(
+          fullName: 'Vikash',
+          jobTitle: 'Node.js Architect',
+          email: 'vikash@example.com',
+          phoneNumber: '9876543210',
+          address: 'Delhi, Delhi, India',
+        ),
+        createdAt: DateTime(2026, 12, 2),
+        updatedAt: DateTime(2026, 12, 19),
+      ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          cleanResumeRepositoryProvider.overrideWithValue(
+            _EmptyResumeRepository(sampleResumes),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: _createTestRouter()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ResumeCard), findsNWidgets(2));
+    expect(find.byType(TemplatePreviewImage), findsWidgets);
+
+    // Recent Resumes section has View All
+    await tester.tap(find.text('View All').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AllResumesScreen), findsOneWidget);
+    expect(find.text('All Resumes'), findsOneWidget);
+    expect(find.byType(SearchField), findsOneWidget);
+    expect(find.text('Flutter Lead Resume'), findsOneWidget);
+    expect(find.text('Backend Architect CV'), findsOneWidget);
+
+    // Search filters resumes on AllResumesScreen
+    await tester.enterText(find.byType(SearchField), 'Architect');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Flutter Lead Resume'), findsNothing);
+    expect(find.text('Backend Architect CV'), findsOneWidget);
   });
 }

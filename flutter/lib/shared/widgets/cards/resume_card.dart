@@ -7,6 +7,7 @@ class ResumeCard extends StatelessWidget {
   final String? professionalTitle;
   final String lastUpdated;
   final String templateName;
+  final Widget? thumbnail;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -16,6 +17,7 @@ class ResumeCard extends StatelessWidget {
     this.professionalTitle,
     required this.lastUpdated,
     required this.templateName,
+    this.thumbnail,
     this.trailing,
     this.onTap,
   });
@@ -45,27 +47,34 @@ class ResumeCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Icon Thumbnail Container
+                // Resume Thumbnail Container (A4 ratio)
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 54,
+                  height: 76,
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant,
+                      width: 1,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.description_rounded,
-                    color: colorScheme.primary,
-                    size: 24,
-                  ),
+                  child: thumbnail ??
+                      Icon(
+                        Icons.description_rounded,
+                        color: colorScheme.primary,
+                        size: 26,
+                      ),
                 ),
-                const SizedBox(width: AppSpacing.lg),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -130,6 +139,8 @@ class ResumeCard extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: 'Inter',
           color: colorScheme.onSurfaceVariant,

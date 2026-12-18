@@ -4,12 +4,21 @@ import 'package:vitafolio/app/constants/app_spacing.dart';
 import 'package:vitafolio/features/home/widgets/greeting_section.dart';
 
 class DashboardHeader extends ConsumerWidget {
-  const DashboardHeader({super.key});
+  const DashboardHeader({
+    super.key,
+    this.profileButtonKey,
+    this.helpButtonKey,
+    this.onStartTutorial,
+  });
+
+  final Key? profileButtonKey;
+  final Key? helpButtonKey;
+  final VoidCallback? onStartTutorial;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         AppSpacing.lg,
         AppSpacing.lg,
@@ -18,8 +27,12 @@ class DashboardHeader extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GreetingSection(),
-          SizedBox(height: AppSpacing.md),
+          GreetingSection(
+            profileButtonKey: profileButtonKey,
+            helpButtonKey: helpButtonKey,
+            onStartTutorial: onStartTutorial,
+          ),
+          const SizedBox(height: AppSpacing.md),
         ],
       ),
     );

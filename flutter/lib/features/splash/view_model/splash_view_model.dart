@@ -1,5 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vitafolio/app/constants/app_constants.dart';
 
 /// Represents the possible states of the splash screen.
@@ -17,18 +18,21 @@ enum SplashState {
 /// ViewModel for the Splash screen.
 ///
 /// Manages the startup flow: initial -> loading -> navigateToHome.
-/// Does not access BuildContext, database, or repositories.
 class SplashViewModel extends StateNotifier<SplashState> {
-  /// Creates a [SplashViewModel] with the initial state set to [SplashState.initial].
   SplashViewModel() : super(SplashState.initial);
 
-  /// Starts the splash startup flow.
-  ///
-  /// Transitions to [SplashState.loading], waits for [AppConstants.splashDuration],
-  /// then transitions to [SplashState.navigateToHome].
   Future<void> start() async {
+    if (state != SplashState.initial) return;
     state = SplashState.loading;
-    state = SplashState.navigateToHome;
+
+    final delay = Platform.environment.containsKey('FLUTTER_TEST')
+        ? const Duration(milliseconds: 50)
+        : AppConstants.splashDuration;
+    await Future<void>.delayed(delay);
+
+    if (mounted) {
+      state = SplashState.navigateToHome;
+    }
   }
 }
 

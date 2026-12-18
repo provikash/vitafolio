@@ -14,6 +14,23 @@ class DatePickerField extends StatelessWidget {
     this.initialValue,
   });
 
+  Future<void> _openCalendar(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final parsed = initialValue != null ? DateTime.tryParse(initialValue!) : null;
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: parsed ?? DateTime.now(),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
+    );
+
+    if (selected != null) {
+      final value =
+          '${selected.year}-${selected.month.toString().padLeft(2, '0')}-${selected.day.toString().padLeft(2, '0')}';
+      onChanged(value);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppTextField(
@@ -21,21 +38,11 @@ class DatePickerField extends StatelessWidget {
       hintText: 'Select date',
       initialValue: initialValue,
       readOnly: true,
-      suffixIcon: const Icon(Icons.calendar_month_outlined),
-      onTap: () async {
-        final selected = await showDatePicker(
-          context: context,
-          initialDate: DateTime.now(),
-          firstDate: DateTime(1900),
-          lastDate: DateTime(2100),
-        );
-
-        if (selected != null) {
-          final value =
-              '${selected.year}-${selected.month.toString().padLeft(2, '0')}-${selected.day.toString().padLeft(2, '0')}';
-          onChanged(value);
-        }
-      },
+      suffixIcon: IconButton(
+        icon: const Icon(Icons.calendar_month_outlined),
+        onPressed: () => _openCalendar(context),
+      ),
+      onTap: () => _openCalendar(context),
     );
   }
 }

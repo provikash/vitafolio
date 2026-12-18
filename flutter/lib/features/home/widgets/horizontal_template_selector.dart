@@ -6,6 +6,7 @@ import 'package:vitafolio/app/constants/app_spacing.dart';
 import 'package:vitafolio/app/router.dart';
 import 'package:vitafolio/core/templates/models/resume_template.dart';
 import 'package:vitafolio/core/templates/repository/template_repository.dart';
+import 'package:vitafolio/core/templates/widgets/template_preview_image.dart';
 import 'package:vitafolio/features/editor/view_model/editor_view_model.dart';
 import 'package:vitafolio/features/preview/view_model/preview_view_model.dart';
 import 'package:vitafolio/features/resume/domain/entities/resume.dart';
@@ -63,7 +64,7 @@ class HorizontalTemplateSelector extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final templates = TemplateRepository().getTemplates();
+    final templates = ref.watch(templatesProvider);
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -89,151 +90,149 @@ class HorizontalTemplateSelector extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
-        SizedBox(
-          height: 236,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            itemCount: templates.length,
-            itemBuilder: (context, index) {
-              final template = templates[index];
-              return Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.md),
-                child: SizedBox(
-                  width: 152,
-                  child: Material(
-                    color: colorScheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => _startWithTemplate(context, ref, template),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            AppSpacing.radiusCard,
-                          ),
-                          border: Border.all(
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: 0.7,
-                            ),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: AppSpacing.md,
+            mainAxisSpacing: AppSpacing.md,
+            childAspectRatio: 0.72,
+          ),
+          itemCount: templates.length,
+          itemBuilder: (context, index) {
+            final template = templates[index];
+            return Material(
+              color: colorScheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _startWithTemplate(context, ref, template),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusCard,
+                    ),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(
+                        alpha: 0.7,
+                      ),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Stack(
                           children: [
-                            Expanded(
-                              child: Stack(
-                                children: [
-                                  Container(
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    color: template.accentColor.withValues(
-                                      alpha: 0.06,
-                                    ),
-                                    padding: const EdgeInsets.all(6),
-                                    child: Image.asset(
-                                      template.previewAsset,
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (_, _, _) => Center(
-                                        child: Icon(
-                                          Icons.description_outlined,
-                                          size: 32,
-                                          color: template.accentColor,
-                                        ),
-                                      ),
-                                    ),
+                            Container(
+                              width: double.infinity,
+                              height: double.infinity,
+                              color: template.accentColor.withValues(
+                                alpha: 0.06,
+                              ),
+                              padding: const EdgeInsets.all(6),
+                              child: TemplatePreviewImage(
+                                template: template,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => Center(
+                                  child: Icon(
+                                    Icons.description_outlined,
+                                    size: 32,
+                                    color: template.accentColor,
                                   ),
-                                  Positioned(
-                                    top: 6,
-                                    left: 6,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colorScheme.secondaryContainer,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'ATS ${template.atsRating}/5',
-                                        style: textTheme.labelSmall?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 10,
-                                          color: colorScheme.onSecondaryContainer,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 4,
-                                    right: 4,
-                                    child: Material(
-                                      color: colorScheme.surface.withValues(
-                                        alpha: 0.9,
-                                      ),
-                                      shape: const CircleBorder(),
-                                      child: InkWell(
-                                        customBorder: const CircleBorder(),
-                                        onTap: () => _openPreview(
-                                          context,
-                                          ref,
-                                          template,
-                                        ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(5),
-                                          child: Icon(
-                                            Icons.visibility_outlined,
-                                            size: 16,
-                                            color: colorScheme.onSurface,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppSpacing.sm,
-                                AppSpacing.xs,
-                                AppSpacing.sm,
-                                AppSpacing.sm,
+                            Positioned(
+                              top: 6,
+                              left: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'ATS ${template.atsRating}/5',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 10,
+                                    color: colorScheme.onSecondaryContainer,
+                                  ),
+                                ),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    template.name,
-                                    style: textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                            ),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: Material(
+                                color: colorScheme.surface.withValues(
+                                  alpha: 0.9,
+                                ),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => _openPreview(
+                                    context,
+                                    ref,
+                                    template,
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    template.category.label,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontSize: 11,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(5),
+                                    child: Icon(
+                                      Icons.visibility_outlined,
+                                      size: 16,
+                                      color: colorScheme.onSurface,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.sm,
+                          AppSpacing.xs,
+                          AppSpacing.sm,
+                          AppSpacing.sm,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              template.name,
+                              style: textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              template.category.label,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontSize: 11,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ],
     );

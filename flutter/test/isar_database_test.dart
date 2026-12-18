@@ -5,9 +5,7 @@ import 'package:vitafolio/core/database/database_constants.dart';
 import 'package:vitafolio/core/database/isar_service.dart';
 
 void main() {
-  tearDown(() {
-    IsarService.instance.resetForTesting();
-  });
+  tearDown(IsarService.instance.resetForTesting);
 
   test('Isar database constants check', () {
     expect(DatabaseConstants.databaseName, equals('vitafolio'));

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:vitafolio/app/constants/app_spacing.dart';
 import 'package:vitafolio/app/router.dart';
+import 'package:vitafolio/core/templates/repository/template_repository.dart';
+import 'package:vitafolio/core/templates/widgets/template_preview_image.dart';
 import 'package:vitafolio/features/resume/domain/entities/resume.dart';
 import 'package:vitafolio/shared/widgets/cards/resume_card.dart';
 import 'package:vitafolio/features/resume/presentation/providers/resume_domain_providers.dart';
@@ -19,36 +21,48 @@ class ResumeList extends ConsumerWidget {
       homeViewModelProvider.select((state) => state.filteredResumes),
     );
 
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.xxxl,
-      ),
-      itemCount: filteredResumes.length,
-      itemBuilder: (context, index) {
-        final resume = filteredResumes[index];
-        final jobTitle = resume.personalDetails?.jobTitle;
-        final hasJobTitle = jobTitle != null && jobTitle.trim().isNotEmpty;
-        final displayTitle = (resume.title.isNotEmpty && resume.title != 'Untitled Resume')
-            ? resume.title
-            : (hasJobTitle ? jobTitle.trim() : (resume.title.isNotEmpty ? resume.title : 'Untitled Resume'));
+    final templates = ref.watch(templatesProvider);
+    final templateRepo = TemplateRepository();
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: ResumeCard(
-            title: displayTitle,
-            professionalTitle: jobTitle ?? '',
-            lastUpdated: resume.updatedAt.toIso8601String().split('T').first,
-            templateName: resume.selectedTemplateId.value,
-            onTap: () => _openResume(context, ref, resume),
-            trailing: ResumeCardMenu(resume: resume),
-          ),
-        );
-      },
+    return SizedBox(
+      height: 188,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        itemCount: filteredResumes.length,
+        itemBuilder: (context, index) {
+          final resume = filteredResumes[index];
+          final template = templates.firstWhere(
+            (t) => t.id == resume.selectedTemplateId.value,
+            orElse: () => templateRepo.getTemplate(resume.selectedTemplateId.value),
+          );
+          final jobTitle = resume.personalDetails?.jobTitle;
+          final hasJobTitle = jobTitle != null && jobTitle.trim().isNotEmpty;
+          final displayTitle = (resume.title.isNotEmpty && resume.title != 'Untitled Resume')
+              ? resume.title
+              : (hasJobTitle ? jobTitle.trim() : (resume.title.isNotEmpty ? resume.title : 'Untitled Resume'));
+
+          return Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.md),
+            child: SizedBox(
+              width: 312,
+              child: ResumeCard(
+                title: displayTitle,
+                professionalTitle: jobTitle ?? '',
+                lastUpdated: resume.updatedAt.toIso8601String().split('T').first,
+                templateName: template.name,
+                thumbnail: TemplatePreviewImage(
+                  template: template,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(Icons.description_rounded),
+                ),
+                onTap: () => _openResume(context, ref, resume),
+                trailing: ResumeCardMenu(resume: resume),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 

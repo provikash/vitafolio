@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:vitafolio/core/bugs/bug_report_service.dart';
 
 /// Centralized Exception Handler for Vitafolio.
 /// Log messages in debug mode and format safe, user-facing error messages for release mode.
 class ExceptionHandler {
   ExceptionHandler._();
 
-  /// Logs exceptions securely. Stack traces and detailed internal messages are suppressed in production.
+  /// Logs exceptions securely and reports them to the backend bug tracker.
   static void logError(
     Object error, {
     StackTrace? stackTrace,
@@ -17,6 +20,17 @@ class ExceptionHandler {
       if (stackTrace != null) {
         debugPrint(stackTrace.toString());
       }
+    }
+    if (context != 'BugReportService') {
+      unawaited(
+        BugReportService.instance.reportError(
+          error,
+          stackTrace: stackTrace,
+          context: context,
+          severity: 'medium',
+          source: 'auto',
+        ),
+      );
     }
   }
 

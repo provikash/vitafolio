@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vitafolio/app/constants/app_spacing.dart';
 
-/// Year Picker Field component supporting Material 3 year selection.
+/// Year / Calendar Picker Field component supporting Material 3 date & year selection.
 class YearPickerField extends StatelessWidget {
   final String label;
   final String? value;
@@ -18,46 +18,24 @@ class YearPickerField extends StatelessWidget {
     required this.onYearSelected,
   });
 
-  void _showYearPicker(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+  Future<void> _showCalendarPicker(BuildContext context) async {
+    FocusScope.of(context).unfocus();
     final int currentYear = DateTime.now().year;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final int parsedYear = int.tryParse(value ?? '') ?? currentYear;
+    final DateTime initialDate = DateTime(parsedYear.clamp(1970, 2035), 1, 1);
 
-    showDialog(
+    final selected = await showDatePicker(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text('Select $label'),
-          content: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 300,
-              maxHeight: screenHeight < 500 ? screenHeight * 0.55 : 300,
-            ),
-            child: YearPicker(
-              firstDate: DateTime(1970),
-              lastDate: DateTime(2035),
-              selectedDate: DateTime(
-                int.tryParse(value ?? '') ?? currentYear,
-              ),
-              onChanged: (DateTime dateTime) {
-                onYearSelected(dateTime.year.toString());
-                Navigator.of(context).pop();
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: colorScheme.primary),
-              ),
-            ),
-          ],
-        );
-      },
+      initialDate: initialDate,
+      firstDate: DateTime(1970, 1, 1),
+      lastDate: DateTime(2035, 12, 31),
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: 'Select $label',
     );
+
+    if (selected != null) {
+      onYearSelected(selected.year.toString());
+    }
   }
 
   @override
@@ -69,7 +47,7 @@ class YearPickerField extends StatelessWidget {
       label: 'Select $label',
       button: true,
       child: InkWell(
-        onTap: enabled ? () => _showYearPicker(context) : null,
+        onTap: enabled ? () => _showCalendarPicker(context) : null,
         borderRadius: BorderRadius.circular(AppSpacing.radiusTextField),
         child: InputDecorator(
           decoration: InputDecoration(
@@ -87,7 +65,9 @@ class YearPickerField extends StatelessWidget {
             value ?? (enabled ? 'Select Year' : 'Present'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: enabled
-                  ? (value != null ? colorScheme.onSurface : colorScheme.onSurfaceVariant)
+                  ? (value != null
+                      ? colorScheme.onSurface
+                      : colorScheme.onSurfaceVariant)
                   : colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
               fontWeight: !enabled ? FontWeight.bold : FontWeight.normal,
             ),

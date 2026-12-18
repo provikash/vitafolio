@@ -85,9 +85,12 @@ class _EducationCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            AppTextField(
+            HybridSearchDropdown(
               label: 'School *',
+              hintText: 'Select or enter school / university',
+              prefixIcon: Icons.account_balance_outlined,
               initialValue: item.school,
+              items: kGlobalInstitutionCatalogue,
               onChanged: (value) =>
                   notifier.updateEducation(index, item.copyWith(school: value)),
               validator: (value) => value == null || value.trim().isEmpty
@@ -105,9 +108,12 @@ class _EducationCard extends ConsumerWidget {
                   notifier.updateEducation(index, item.copyWith(degree: value)),
             ),
             const SizedBox(height: AppSpacing.md),
-            AppTextField(
+            HybridSearchDropdown(
               label: 'Field of Study',
+              hintText: 'Select or enter field of study',
+              prefixIcon: Icons.auto_stories_outlined,
               initialValue: item.fieldOfStudy,
+              items: kGlobalFieldOfStudyCatalogue,
               onChanged: (value) => notifier.updateEducation(
                 index,
                 item.copyWith(fieldOfStudy: value),

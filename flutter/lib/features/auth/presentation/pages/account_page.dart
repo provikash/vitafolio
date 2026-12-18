@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitafolio/app/constants/app_spacing.dart';
 import 'package:vitafolio/app/router.dart';
+import 'package:vitafolio/core/bugs/bug_report_service.dart';
 import 'package:vitafolio/core/theme/theme_provider.dart';
 import 'package:vitafolio/features/auth/presentation/viewmodels/auth_viewmodel.dart';
 import 'package:vitafolio/shared/widgets/buttons/primary_button.dart';
@@ -59,6 +60,8 @@ class AccountPage extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               const _ThemeToggleCard(),
+              const SizedBox(height: AppSpacing.md),
+              const _BugReportCard(),
             ],
           ),
         ),
@@ -145,6 +148,8 @@ class AccountPage extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             const _ThemeToggleCard(),
+            const SizedBox(height: AppSpacing.md),
+            _BugReportCard(userEmail: user.email),
             const SizedBox(height: AppSpacing.xl),
             OutlinedButton.icon(
               onPressed: authState.isLoading
@@ -213,5 +218,117 @@ class _ThemeToggleCard extends ConsumerWidget {
         },
       ),
     );
+  }
+}
+
+class _BugReportCard extends StatelessWidget {
+  const _BugReportCard({this.userEmail});
+
+  final String? userEmail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          Icons.bug_report_outlined,
+          color: theme.colorScheme.primary,
+        ),
+        title: const Text('Report a Bug'),
+        subtitle: const Text('Send an issue report to the Vitafolio team'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _showBugReportDialog(context),
+      ),
+    );
+  }
+
+  Future<void> _showBugReportDialog(BuildContext context) async {
+    final titleController = TextEditingController();
+    final descController = TextEditingController();
+    String severity = 'medium';
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Report a Bug'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Title *',
+                    hintText: 'Brief summary of the issue',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                DropdownButtonFormField<String>(
+                  initialValue: severity,
+                  decoration: const InputDecoration(labelText: 'Severity'),
+                  items: const [
+                    DropdownMenuItem(value: 'low', child: Text('Low')),
+                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                    DropdownMenuItem(value: 'high', child: Text('High')),
+                    DropdownMenuItem(value: 'critical', child: Text('Critical')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => severity = v);
+                  },
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: descController,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Description *',
+                    hintText: 'What happened and how to reproduce it?',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final title = titleController.text.trim();
+                final desc = descController.text.trim();
+                if (title.isEmpty || desc.isEmpty) return;
+
+                Navigator.of(dialogContext).pop();
+                final sent = await BugReportService.instance.reportError(
+                  desc,
+                  title: title,
+                  severity: severity,
+                  source: 'user',
+                  context: 'AccountPage',
+                  userEmail: userEmail,
+                );
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        sent
+                            ? 'Bug report sent to Super Admin panel.'
+                            : 'Saved offline — will send automatically when online.',
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleController.dispose();
+    descController.dispose();
   }
 }

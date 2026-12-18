@@ -4,6 +4,7 @@ import 'package:vitafolio/core/pdf/renderers/templates/modern_pdf_renderer.dart'
 import 'package:vitafolio/core/pdf/renderers/templates/minimal_pdf_renderer.dart';
 import 'package:vitafolio/core/pdf/renderers/templates/executive_pdf_renderer.dart';
 import 'package:vitafolio/core/pdf/renderers/templates/creative_pdf_renderer.dart';
+import 'package:vitafolio/core/templates/repository/template_repository.dart';
 
 class RendererFactory {
   static final RendererFactory _instance = RendererFactory._internal();
@@ -13,14 +14,15 @@ class RendererFactory {
   RendererFactory._internal();
 
   PdfRenderer getRenderer(String templateId) {
-    final cleanId = templateId.toLowerCase();
-    if (cleanId.contains('modern')) {
+    final template = TemplateRepository().getTemplate(templateId);
+    final resolved = (template.baseRenderer ?? templateId).toLowerCase();
+    if (resolved.contains('modern')) {
       return ModernPdfRenderer();
-    } else if (cleanId.contains('minimal')) {
+    } else if (resolved.contains('minimal')) {
       return MinimalPdfRenderer();
-    } else if (cleanId.contains('executive')) {
+    } else if (resolved.contains('executive')) {
       return ExecutivePdfRenderer();
-    } else if (cleanId.contains('creative')) {
+    } else if (resolved.contains('creative')) {
       return CreativePdfRenderer();
     }
     return AtsPdfRenderer();

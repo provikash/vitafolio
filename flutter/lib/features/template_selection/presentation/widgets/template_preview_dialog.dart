@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vitafolio/core/templates/models/resume_template.dart';
+import 'package:vitafolio/core/templates/widgets/template_preview_image.dart';
 
 /// Fullscreen A4 template preview dialog using real template renderer.
 class TemplatePreviewDialog extends StatelessWidget {
@@ -87,8 +88,8 @@ class TemplatePreviewDialog extends StatelessWidget {
                           ],
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: Image.asset(
-                          template.previewAsset,
+                        child: TemplatePreviewImage(
+                          template: template,
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) => const Center(
                             child: Column(
