@@ -37,6 +37,7 @@ export interface PublicUser {
   email: string;
   fullName: string;
   avatarUrl: string | null;
+  role: 'user' | 'super_admin';
   emailVerified: boolean;
   hasPassword: boolean;
   providers: string[];
@@ -561,9 +562,51 @@ export class AuthService {
       email: user.email,
       fullName: user.fullName,
       avatarUrl: user.avatarUrl,
+      role: user.role,
       emailVerified: Boolean(user.emailVerifiedAt),
       hasPassword: Boolean(user.passwordHash),
       providers: linked.map((row) => row.provider),
     };
+  }
+
+  async ensureSuperAdminSeeded(): Promise<void> {
+    const rawEmail =
+      this.env.SUPER_ADMIN_EMAIL.trim() ||
+      (this.env.NODE_ENV === 'development' ? 'admin@vitafolio.local' : '');
+    const rawPassword =
+      this.env.SUPER_ADMIN_PASSWORD ||
+      (this.env.NODE_ENV === 'development' ? 'Admin@123456' : '');
+
+    if (!rawEmail || !rawPassword) {
+      return;
+    }
+
+    const email = normalizeEmail(rawEmail);
+    const existing = await this.db.query.users.findFirst({
+      where: eq(users.email, email),
+    });
+
+    if (existing) {
+      if (existing.role !== 'super_admin' || !existing.emailVerifiedAt) {
+        await this.db
+          .update(users)
+          .set({
+            role: 'super_admin',
+            emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, existing.id));
+      }
+      return;
+    }
+
+    const passwordHash = await hashPassword(rawPassword);
+    await this.db.insert(users).values({
+      email,
+      fullName: 'Vitafolio Super Admin',
+      passwordHash,
+      role: 'super_admin',
+      emailVerifiedAt: new Date(),
+    });
   }
 }

@@ -52,6 +52,8 @@ const envSchema = z
     SMTP_USER: z.string().optional().default(''),
     SMTP_PASS: z.string().optional().default(''),
     RESEND_API_KEY: z.string().optional().default(''),
+    SUPER_ADMIN_EMAIL: z.string().optional().default(''),
+    SUPER_ADMIN_PASSWORD: z.string().optional().default(''),
   })
   .superRefine((val, ctx) => {
     if (val.NODE_ENV !== 'production') {

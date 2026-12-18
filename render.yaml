@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: vitafolio-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    healthCheckPath: /health
+    buildCommand: npm ci && npm run build
+    startCommand: npx drizzle-kit migrate && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_URL
+        sync: false # Paste your Neon PostgreSQL connection string (?sslmode=require)
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_ISSUER
+        value: vitafolio-api
+      - key: JWT_AUDIENCE
+        value: vitafolio-app
+      - key: ACCESS_TOKEN_TTL_SECONDS
+        value: "900"
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: "30"
+      - key: CORS_ORIGIN
+        sync: false # Set to your Render service URL, e.g. https://vitafolio-api.onrender.com
+      - key: EMAIL_FROM
+        value: Vitafolio <onboarding@resend.dev>
+      - key: RESEND_API_KEY
+        sync: false # Paste your re_... key from https://resend.com/api-keys
+      - key: GOOGLE_CLIENT_IDS
+        sync: false # Comma-separated Web + Android + iOS Google OAuth Client IDs
+      - key: SUPER_ADMIN_EMAIL
+        sync: false # Your super admin email for /admin
+      - key: SUPER_ADMIN_PASSWORD
+        sync: false # Strong super admin password for /admin

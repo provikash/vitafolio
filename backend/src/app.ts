@@ -5,8 +5,14 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { sql } from 'drizzle-orm';
 import type { AppEnv } from './config/env.js';
 import type { Database } from './db/index.js';
+import { createSuperAdminMiddleware } from './middleware/auth.middleware.js';
+import { registerAdminRoutes } from './modules/admin/admin.routes.js';
 import { registerAuthRoutes } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { registerBugRoutes } from './modules/bugs/bugs.routes.js';
+import { BugsService } from './modules/bugs/bugs.service.js';
+import { registerTemplateRoutes } from './modules/templates/templates.routes.js';
+import { TemplatesService } from './modules/templates/templates.service.js';
 import {
   GoogleAuthVerifier,
   type GoogleVerifier,
@@ -68,7 +74,7 @@ export async function buildApp(
             .map((origin) => origin.trim())
             .filter(Boolean),
     credentials: true,
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
   await app.register(rateLimit, {
@@ -134,7 +140,18 @@ export async function buildApp(
     mailer,
   );
 
+  const requireSuperAdmin = createSuperAdminMiddleware(tokenService, db);
+  const templatesService = new TemplatesService(db);
+  const bugsService = new BugsService(db);
+
+  if (env.NODE_ENV !== 'test') {
+    await authService.ensureSuperAdminSeeded();
+  }
+
   registerAuthRoutes(app, authService, tokenService);
+  registerTemplateRoutes(app, templatesService, requireSuperAdmin);
+  registerBugRoutes(app, bugsService, tokenService, requireSuperAdmin);
+  registerAdminRoutes(app, db, bugsService, requireSuperAdmin);
 
   return app;
 }
