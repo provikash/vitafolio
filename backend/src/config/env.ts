@@ -51,6 +51,7 @@ const envSchema = z
       .transform((v) => v === 'true'),
     SMTP_USER: z.string().optional().default(''),
     SMTP_PASS: z.string().optional().default(''),
+    BREVO_API_KEY: z.string().optional().default(''),
     RESEND_API_KEY: z.string().optional().default(''),
     SUPER_ADMIN_EMAIL: z.string().optional().default(''),
     SUPER_ADMIN_PASSWORD: z.string().optional().default(''),
@@ -84,12 +85,12 @@ const envSchema = z
 
     const isLocalSmtp =
       val.SMTP_HOST === 'localhost' || val.SMTP_HOST === '127.0.0.1';
-    if (!val.RESEND_API_KEY && isLocalSmtp) {
+    if (!val.BREVO_API_KEY && !val.RESEND_API_KEY && isLocalSmtp) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['SMTP_HOST'],
         message:
-          'Production requires RESEND_API_KEY or a non-localhost SMTP_HOST',
+          'Production requires BREVO_API_KEY, RESEND_API_KEY, or a non-localhost SMTP_HOST',
       });
     }
   });

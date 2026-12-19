@@ -27,9 +27,9 @@ services:
       - key: CORS_ORIGIN
         sync: false # Set to your Render service URL, e.g. https://vitafolio-api.onrender.com
       - key: EMAIL_FROM
-        value: Vitafolio <onboarding@resend.dev>
-      - key: RESEND_API_KEY
-        sync: false # Paste your re_... key from https://resend.com/api-keys
+        sync: false # Set to your verified Brevo sender, e.g. Vitafolio <you@gmail.com>
+      - key: BREVO_API_KEY
+        sync: false # Paste your xkeysib-... key from Brevo -> SMTP & API -> API Keys
       - key: GOOGLE_CLIENT_IDS
         sync: false # Comma-separated Web + Android + iOS Google OAuth Client IDs
       - key: SUPER_ADMIN_EMAIL

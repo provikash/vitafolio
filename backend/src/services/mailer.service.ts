@@ -68,6 +68,35 @@ export class AppMailerService implements MailerService {
   }
 
   private async send(message: MailMessage): Promise<void> {
+    if (this.env.BREVO_API_KEY) {
+      const sender = parseEmailAddress(this.env.EMAIL_FROM);
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': this.env.BREVO_API_KEY,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender,
+          to: [{ email: message.to }],
+          subject: message.subject,
+          textContent: message.text,
+          htmlContent: message.html,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text();
+        throw new AppError(
+          502,
+          'EMAIL_DELIVERY_FAILED',
+          `Brevo email delivery failed (${response.status}): ${body}`,
+        );
+      }
+      return;
+    }
+
     if (this.env.RESEND_API_KEY) {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -121,6 +150,16 @@ export class AppMailerService implements MailerService {
       );
     }
   }
+}
+
+function parseEmailAddress(raw: string): { name?: string; email: string } {
+  const match = /^(.*?)<([^>]+)>$/.exec(raw.trim());
+  if (match) {
+    const name = match[1].trim().replace(/^["']|["']$/g, '');
+    const email = match[2].trim();
+    return name ? { name, email } : { email };
+  }
+  return { email: raw.trim() };
 }
 
 function escapeHtml(input: string): string {
