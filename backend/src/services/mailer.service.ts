@@ -1,5 +1,6 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import type { AppEnv } from '../config/env.js';
+import { AppError } from '../utils/errors.js';
 
 export interface MailMessage {
   to: string;
@@ -85,18 +86,40 @@ export class AppMailerService implements MailerService {
 
       if (!response.ok) {
         const body = await response.text();
-        throw new Error(`Resend email delivery failed (${response.status}): ${body}`);
+        if (
+          response.status === 403 &&
+          body.toLowerCase().includes('only send testing emails to your own email')
+        ) {
+          throw new AppError(
+            403,
+            'EMAIL_SANDBOX_RESTRICTION',
+            'Resend sandbox mode only allows sending OTPs to your own Resend account email. Verify a domain in Resend to send to other emails.',
+          );
+        }
+        throw new AppError(
+          502,
+          'EMAIL_DELIVERY_FAILED',
+          `Email delivery failed (${response.status}). Check RESEND_API_KEY and EMAIL_FROM.`,
+        );
       }
       return;
     }
 
-    await this.transporter.sendMail({
-      from: this.env.EMAIL_FROM,
-      to: message.to,
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-    });
+    try {
+      await this.transporter.sendMail({
+        from: this.env.EMAIL_FROM,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      });
+    } catch {
+      throw new AppError(
+        502,
+        'EMAIL_DELIVERY_FAILED',
+        'Unable to send verification email via SMTP. Configure RESEND_API_KEY or SMTP settings.',
+      );
+    }
   }
 }
 

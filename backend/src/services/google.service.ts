@@ -1,4 +1,5 @@
 import { OAuth2Client } from 'google-auth-library';
+import { AppError } from '../utils/errors.js';
 
 export interface VerifiedGoogleProfile {
   sub: string;
@@ -19,7 +20,11 @@ export class GoogleAuthVerifier implements GoogleVerifier {
 
   async verifyIdToken(idToken: string): Promise<VerifiedGoogleProfile> {
     if (this.allowedClientIds.length === 0) {
-      throw new Error('Google OAuth client IDs are not configured on the server');
+      throw new AppError(
+        503,
+        'GOOGLE_NOT_CONFIGURED',
+        'Google Sign-In is not configured on the server (GOOGLE_CLIENT_IDS is empty).',
+      );
     }
 
     const ticket = await this.client.verifyIdToken({
