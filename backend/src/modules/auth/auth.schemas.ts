@@ -72,6 +72,17 @@ export const resetPasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+export const updateProfileSchema = z
+  .object({
+    fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(80).optional(),
+    currentPassword: z.string().min(1).max(128).optional(),
+    newPassword: passwordSchema.optional(),
+  })
+  .refine(
+    (data) => data.fullName !== undefined || data.newPassword !== undefined,
+    { message: 'Provide fullName or newPassword to update.' },
+  );
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
@@ -81,3 +92,4 @@ export type RefreshInput = z.infer<typeof refreshSchema>;
 export type LogoutInput = z.infer<typeof logoutSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

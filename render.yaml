@@ -21,9 +21,9 @@ services:
       - key: JWT_AUDIENCE
         value: vitafolio-app
       - key: ACCESS_TOKEN_TTL_SECONDS
-        value: "900"
+        value: "3600"
       - key: REFRESH_TOKEN_TTL_DAYS
-        value: "30"
+        value: "180"
       - key: CORS_ORIGIN
         sync: false # Set to your Render service URL, e.g. https://vitafolio-api.onrender.com
       - key: EMAIL_FROM

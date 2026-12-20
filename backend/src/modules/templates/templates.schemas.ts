@@ -18,6 +18,48 @@ export const baseRendererSchema = z.enum([
   'creative',
 ]);
 
+export const templateSectionKeySchema = z.enum([
+  'summary',
+  'experience',
+  'education',
+  'skills',
+  'projects',
+  'certifications',
+  'languages',
+]);
+
+export const templateLayoutConfigSchema = z.object({
+  headerStyle: z
+    .enum(['centered', 'left_aligned', 'banner', 'split'])
+    .default('left_aligned'),
+  columnLayout: z
+    .enum(['single_column', 'two_column_left', 'two_column_right'])
+    .default('single_column'),
+  fontFamily: z
+    .enum(['inter', 'roboto', 'open_sans', 'times', 'helvetica'])
+    .default('inter'),
+  fontSizeScale: z.coerce.number().min(0.85).max(1.15).default(1.0),
+  sectionOrder: z
+    .array(templateSectionKeySchema)
+    .min(1, 'At least one section must be included in sectionOrder')
+    .refine((items) => new Set(items).size === items.length, {
+      message: 'sectionOrder cannot contain duplicate sections',
+    })
+    .default([
+      'summary',
+      'experience',
+      'education',
+      'skills',
+      'projects',
+      'certifications',
+      'languages',
+    ]),
+  showDividers: z.boolean().default(true),
+  showProfileImage: z.boolean().default(false),
+  skillStyle: z.enum(['chips', 'comma_list', 'bullets']).default('chips'),
+  pageMargin: z.enum(['compact', 'normal', 'spacious']).default('normal'),
+});
+
 export const createTemplateSchema = z.object({
   slug: z
     .string()
@@ -27,7 +69,11 @@ export const createTemplateSchema = z.object({
       slugRegex,
       'Slug must be 3-64 lowercase letters, numbers, hyphens, or underscores.',
     ),
-  name: z.string().trim().min(2, 'Template name must be at least 2 characters').max(80),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Template name must be at least 2 characters')
+    .max(80),
   description: z.string().trim().min(4, 'Description is required').max(500),
   category: templateCategorySchema.default('professional'),
   atsRating: z.coerce.number().int().min(1).max(5).default(5),
@@ -37,7 +83,7 @@ export const createTemplateSchema = z.object({
     .regex(hexColorRegex, 'Accent color must be a 6-digit hex color like #1565C0')
     .default('#1565C0'),
   baseRenderer: baseRendererSchema.default('modern'),
-  layoutConfig: z.record(z.unknown()).optional(),
+  layoutConfig: templateLayoutConfigSchema.default({}),
   previewImageBase64: z
     .string()
     .min(16, 'Preview image is required')
@@ -57,7 +103,7 @@ export const updateTemplateSchema = z.object({
   atsRating: z.coerce.number().int().min(1).max(5).optional(),
   accentColorHex: z.string().trim().regex(hexColorRegex).optional(),
   baseRenderer: baseRendererSchema.optional(),
-  layoutConfig: z.record(z.unknown()).nullable().optional(),
+  layoutConfig: templateLayoutConfigSchema.nullable().optional(),
   previewImageBase64: z.string().min(16).max(8_000_000).optional(),
   previewMimeType: z.enum(['image/png', 'image/jpeg', 'image/webp']).optional(),
   isActive: z.boolean().optional(),
@@ -65,5 +111,6 @@ export const updateTemplateSchema = z.object({
   requiresProfileImage: z.boolean().optional(),
 });
 
+export type TemplateLayoutConfig = z.infer<typeof templateLayoutConfigSchema>;
 export type CreateTemplateInput = z.infer<typeof createTemplateSchema>;
 export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;

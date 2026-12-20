@@ -27,8 +27,8 @@ const envSchema = z
       .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
     JWT_ISSUER: z.string().min(1).default('vitafolio-api'),
     JWT_AUDIENCE: z.string().min(1).default('vitafolio-app'),
-    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
-    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(180),
     GOOGLE_CLIENT_IDS: z
       .string()
       .default('')

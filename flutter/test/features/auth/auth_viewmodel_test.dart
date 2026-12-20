@@ -10,6 +10,7 @@ class FakeAuthRepository implements AuthRepository {
   AuthUser? restoredUser;
   AuthException? nextError;
   bool googleShouldCancel = false;
+  bool skippedLogin = false;
 
   static const sampleUser = AuthUser(
     id: 'user-1',
@@ -96,6 +97,35 @@ class FakeAuthRepository implements AuthRepository {
   }) async {
     if (nextError != null) throw nextError!;
     return 'Password updated.';
+  }
+
+  @override
+  Future<AuthUser> updateProfile({
+    String? fullName,
+    String? currentPassword,
+    String? newPassword,
+  }) async {
+    if (nextError != null) throw nextError!;
+    final base = restoredUser ?? sampleUser;
+    final updated = AuthUser(
+      id: base.id,
+      email: base.email,
+      fullName: fullName ?? base.fullName,
+      avatarUrl: base.avatarUrl,
+      emailVerified: base.emailVerified,
+      hasPassword: newPassword != null ? true : base.hasPassword,
+      providers: base.providers,
+    );
+    restoredUser = updated;
+    return updated;
+  }
+
+  @override
+  Future<bool> hasSkippedLogin() async => skippedLogin;
+
+  @override
+  Future<void> markLoginSkipped() async {
+    skippedLogin = true;
   }
 }
 

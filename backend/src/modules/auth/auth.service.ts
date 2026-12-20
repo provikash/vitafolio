@@ -29,6 +29,7 @@ import type {
   RegisterInput,
   ResendVerificationInput,
   ResetPasswordInput,
+  UpdateProfileInput,
   VerifyEmailInput,
 } from './auth.schemas.js';
 
@@ -481,6 +482,56 @@ export class AuthService {
     }
 
     return this.toPublicUser(user);
+  }
+
+  async updateProfile(
+    userId: string,
+    input: UpdateProfileInput,
+  ): Promise<PublicUser> {
+    const user = await this.db.query.users.findFirst({
+      where: eq(users.id, userId),
+    });
+
+    if (!user) {
+      throw new AppError(404, 'USER_NOT_FOUND', 'User not found.');
+    }
+
+    let nextPasswordHash = user.passwordHash;
+    if (input.newPassword !== undefined) {
+      if (user.passwordHash) {
+        if (!input.currentPassword) {
+          throw new AppError(
+            400,
+            'CURRENT_PASSWORD_REQUIRED',
+            'Please enter your current password to set a new password.',
+          );
+        }
+        const valid = await verifyPassword(
+          user.passwordHash,
+          input.currentPassword,
+        );
+        if (!valid) {
+          throw new AppError(
+            401,
+            'INVALID_CURRENT_PASSWORD',
+            'Current password is incorrect.',
+          );
+        }
+      }
+      nextPasswordHash = await hashPassword(input.newPassword);
+    }
+
+    const [updated] = await this.db
+      .update(users)
+      .set({
+        fullName: input.fullName?.trim() || user.fullName,
+        passwordHash: nextPasswordHash,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    return this.toPublicUser(updated);
   }
 
   private async createEmailOtp(

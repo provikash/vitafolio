@@ -7,15 +7,19 @@ import 'package:vitafolio/features/auth/data/datasources/auth_remote_datasource.
 import 'package:vitafolio/features/auth/data/datasources/auth_token_storage.dart';
 import 'package:vitafolio/features/auth/data/datasources/google_sign_in_service.dart';
 import 'package:vitafolio/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:vitafolio/features/auth/domain/entities/auth_user.dart';
 
 class InMemoryTokenStorage implements AuthTokenStorage {
   String? accessToken;
   String? refreshToken;
+  AuthUser? cachedUser;
+  bool skipped = false;
 
   @override
   Future<void> clearTokens() async {
     accessToken = null;
     refreshToken = null;
+    cachedUser = null;
   }
 
   @override
@@ -31,6 +35,22 @@ class InMemoryTokenStorage implements AuthTokenStorage {
   }) async {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
+  }
+
+  @override
+  Future<void> saveCachedUser(AuthUser user) async {
+    cachedUser = user;
+  }
+
+  @override
+  Future<AuthUser?> getCachedUser() async => cachedUser;
+
+  @override
+  Future<bool> hasSkippedLogin() async => skipped;
+
+  @override
+  Future<void> markLoginSkipped() async {
+    skipped = true;
   }
 }
 

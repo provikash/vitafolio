@@ -87,13 +87,14 @@ void main() {
     expect(find.byType(GreetingSection), findsOneWidget);
     expect(find.text('Vitafolio'), findsOneWidget);
     expect(find.byType(AppLogo), findsNothing);
+    expect(find.byIcon(Icons.help_outline), findsNothing);
     expect(find.byIcon(Icons.dark_mode_outlined), findsNothing);
     expect(find.byIcon(Icons.light_mode_outlined), findsNothing);
     expect(find.byIcon(Icons.account_circle), findsOneWidget);
     expect(find.byType(LoginPopupDialog), findsNothing);
   });
 
-  testWidgets('HomeScreen shows dismissible login popup once when unauthenticated', (
+  testWidgets('HomeScreen does not show startup login popup when unauthenticated', (
     tester,
   ) async {
     final fakeAuthRepo = FakeAuthRepository();
@@ -111,27 +112,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(LoginPopupDialog), findsOneWidget);
-    expect(find.text('Welcome to Vitafolio'), findsOneWidget);
-    expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Continue without account'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Continue without account'));
-    await tester.tap(find.text('Continue without account'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LoginPopupDialog), findsNothing);
-
-    // Triggering another rebuild must not reopen the startup popup.
-    await tester.pump();
     expect(find.byType(LoginPopupDialog), findsNothing);
   });
 
-  testWidgets('LoginPopupDialog authenticates and dismisses on sign in', (
+  testWidgets('LoginPage skip button marks login skipped and navigates home', (
     tester,
   ) async {
     final fakeAuthRepo = FakeAuthRepository();
-    late ProviderContainer container;
 
     await tester.pumpWidget(
       ProviderScope(
@@ -141,32 +128,19 @@ void main() {
             _EmptyResumeRepository(),
           ),
         ],
-        child: Consumer(
-          builder: (context, ref, _) {
-            container = ProviderScope.containerOf(context);
-            return MaterialApp.router(routerConfig: _createTestRouter());
-          },
+        child: MaterialApp.router(
+          routerConfig: _createTestRouter(initialLocation: AppRoutes.login),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(LoginPopupDialog), findsOneWidget);
-
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Email'),
-      'vikash@example.com',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Password'),
-      'Password123',
-    );
-    await tester.ensureVisible(find.widgetWithText(PrimaryButton, 'Sign In'));
-    await tester.tap(find.widgetWithText(PrimaryButton, 'Sign In'));
+    expect(find.text('Skip'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LoginPopupDialog), findsNothing);
-    expect(container.read(authViewModelProvider).isAuthenticated, isTrue);
+    expect(fakeAuthRepo.skippedLogin, isTrue);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('Tapping profile icon opens AccountPage with theme toggle', (
@@ -193,10 +167,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Dismiss startup login popup first.
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
-
     // Open AccountPage via profile icon even while signed out.
     await tester.tap(find.byIcon(Icons.account_circle_outlined));
     await tester.pumpAndSettle();
@@ -211,7 +181,7 @@ void main() {
     expect(container.read(themeModeProvider), ThemeMode.dark);
   });
 
-  testWidgets('Signed-in AccountPage includes Dark Mode toggle', (
+  testWidgets('Signed-in AccountPage allows editing profile name and toggling Dark Mode', (
     tester,
   ) async {
     final fakeAuthRepo = FakeAuthRepository()
@@ -240,9 +210,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AccountPage), findsOneWidget);
-    expect(find.text('Vikash'), findsOneWidget);
+    expect(find.text('Edit Account Details'), findsOneWidget);
     expect(find.text('Dark Mode'), findsOneWidget);
 
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full Name'),
+      'Vikash Updated',
+    );
+    await tester.tap(find.widgetWithText(PrimaryButton, 'Save Profile Changes'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(authViewModelProvider).user?.fullName, 'Vikash Updated');
+
+    await tester.ensureVisible(find.byType(SwitchListTile));
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
 

@@ -3,17 +3,19 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vitafolio Super Admin Panel</title>
+  <title>Vitafolio • Super Admin Console</title>
   <style>
     :root {
-      --bg: #0b101b;
-      --surface: #121a2b;
-      --surface-2: #182338;
-      --border: #26344f;
-      --text: #eef3ff;
-      --muted: #98a6c4;
-      --primary: #f59e0b;
-      --primary-hover: #d97706;
+      --bg: #070b14;
+      --bg-glow: rgba(232, 160, 36, 0.14);
+      --surface: #0f172a;
+      --surface-2: #162036;
+      --surface-3: #1e293b;
+      --border: #26334d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #e8a024;
+      --primary-hover: #f5b038;
       --danger: #ef4444;
       --success: #10b981;
       --info: #3b82f6;
@@ -24,7 +26,10 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
     body {
       margin: 0;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 15% 10%, var(--bg-glow), transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(59,130,246,0.10), transparent 45%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
     }
@@ -40,35 +45,44 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 7px;
+      transition: all .15s ease;
     }
-    .btn:hover { filter: brightness(1.1); }
+    .btn:hover:not(:disabled) { border-color: #3b4d70; background: var(--surface-3); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary {
-      background: var(--primary);
+      background: linear-gradient(135deg, var(--primary), #d9820b);
       border-color: var(--primary);
-      color: #111827;
+      color: #0b0f19;
+      font-weight: 700;
     }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); background: linear-gradient(135deg, var(--primary-hover), var(--primary)); }
     .btn-danger {
-      background: rgba(239,68,68,.15);
-      border-color: rgba(239,68,68,.4);
+      background: rgba(239,68,68,.12);
+      border-color: rgba(239,68,68,.35);
       color: #fca5a5;
     }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
     input, select, textarea {
       width: 100%;
-      background: #0d1422;
+      background: #0a101f;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-family: inherit;
+      transition: border-color .15s ease, box-shadow .15s ease;
     }
     input:focus, select:focus, textarea:focus {
-      outline: 2px solid rgba(245,158,11,.4);
+      outline: none;
       border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(232,160,36,.18);
     }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+
+    /* Super Admin Login Screen */
     .login-wrap {
       min-height: 100vh;
       display: flex;
@@ -76,41 +90,88 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       justify-content: center;
       padding: 24px;
     }
-    .login-card {
+    .login-shell {
       width: 100%;
-      max-width: 420px;
-      background: var(--surface);
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 24px 60px rgba(0,0,0,.45);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,.6);
     }
-    .login-card h1 { margin: 0 0 6px; font-size: 22px; }
-    .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .login-brand-pane {
+      padding: 40px 36px;
+      background: linear-gradient(160deg, rgba(232,160,36,.14), rgba(15,23,42,.95) 65%);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .shield-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(232,160,36,.16);
+      border: 1px solid rgba(232,160,36,.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .feature-list { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 12px; }
+    .feature-list li { font-size: 13px; color: #cbd5e1; display: flex; gap: 10px; align-items: flex-start; }
+    .feature-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--primary); margin-top: 5px; flex-shrink: 0; }
+    .login-form-pane { padding: 40px 36px; display: flex; flex-direction: column; justify-content: center; }
+    .login-form-pane h2 { margin: 0 0 6px; font-size: 22px; }
+    .login-form-pane p { margin: 0 0 22px; color: var(--muted); font-size: 13.5px; }
+    .pw-wrap { position: relative; }
+    .pw-toggle {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    @media (max-width: 820px) {
+      .login-shell { grid-template-columns: 1fr; }
+      .login-brand-pane { display: none; }
+    }
+
     .field { margin-bottom: 14px; }
     .alert {
       padding: 10px 12px;
       border-radius: 10px;
       font-size: 13px;
       margin-bottom: 14px;
-      background: rgba(239,68,68,.15);
+      background: rgba(239,68,68,.14);
       border: 1px solid rgba(239,68,68,.4);
       color: #fecaca;
     }
+    .alert-success {
+      background: rgba(16,185,129,.14);
+      border-color: rgba(16,185,129,.4);
+      color: #a7f3d0;
+    }
+
+    /* Main Admin Layout */
     .layout { display: flex; min-height: 100vh; }
     .sidebar {
-      width: 240px;
-      background: var(--surface);
+      width: 256px;
+      background: rgba(15, 23, 42, 0.96);
       border-right: 1px solid var(--border);
       padding: 20px 14px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      flex-shrink: 0;
     }
     .brand {
       font-weight: 800;
-      font-size: 18px;
-      padding: 8px 12px 18px;
+      font-size: 17px;
+      padding: 6px 10px 16px;
       border-bottom: 1px solid var(--border);
       margin-bottom: 10px;
       display: flex;
@@ -118,6 +179,10 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       justify-content: space-between;
     }
     .brand span { color: var(--primary); }
+    .pill-live {
+      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(16,185,129,.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,.35);
+    }
     .nav-btn {
       text-align: left;
       background: transparent;
@@ -127,26 +192,33 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       border-radius: 10px;
       font-weight: 600;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,.03); }
     .nav-btn.active {
-      background: rgba(245,158,11,.14);
-      border-color: rgba(245,158,11,.35);
+      background: rgba(232,160,36,.14);
+      border-color: rgba(232,160,36,.38);
       color: var(--primary);
     }
-    .main { flex: 1; padding: 24px 28px; overflow-x: auto; }
+    .main { flex: 1; padding: 24px 30px; overflow-x: auto; }
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
-    .topbar h2 { margin: 0; font-size: 22px; }
+    .topbar h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+    .topbar-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
     .grid-4 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 14px;
       margin-bottom: 22px;
     }
@@ -157,21 +229,44 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       padding: 18px;
     }
     .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    .kpi-val { font-size: 30px; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; }
     .split {
       display: grid;
-      grid-template-columns: 380px 1fr;
-      gap: 18px;
+      grid-template-columns: 440px 1fr;
+      gap: 20px;
       align-items: start;
     }
-    @media (max-width: 1024px) {
+    @media (max-width: 1120px) {
       .layout { flex-direction: column; }
       .sidebar { width: 100%; flex-direction: row; overflow-x: auto; }
       .split { grid-template-columns: 1fr; }
     }
+    .section-divider {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--primary);
+      font-weight: 700;
+      margin: 16px 0 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .section-order-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .sec-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 9px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      cursor: pointer; user-select: none;
+    }
+    .sec-chip.on { background: rgba(232,160,36,.15); border-color: rgba(232,160,36,.45); color: var(--primary); }
     .tpl-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
       gap: 14px;
     }
     .tpl-card {
@@ -183,12 +278,13 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       flex-direction: column;
     }
     .tpl-img {
-      height: 190px;
-      background: #0d1422;
+      height: 196px;
+      background: #0a101f;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 10px;
+      border-bottom: 1px solid var(--border);
     }
     .tpl-img img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
     .tpl-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
@@ -196,7 +292,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       display: inline-block;
       padding: 3px 8px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
     }
@@ -218,7 +314,8 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,.68);
+      background: rgba(0,0,0,.72);
+      backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -236,7 +333,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       padding: 22px;
     }
     pre {
-      background: #090e18;
+      background: #080d19;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
@@ -251,46 +348,72 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       border-radius: 10px;
       padding: 10px;
       text-align: center;
-      background: #0d1422;
+      background: #0a101f;
       margin-top: 8px;
     }
-    .preview-box img { max-height: 140px; max-width: 100%; object-fit: contain; }
+    .preview-box img { max-height: 150px; max-width: 100%; object-fit: contain; }
   </style>
 </head>
 <body>
   <div id="loginView" class="login-wrap">
-    <form id="loginForm" class="login-card">
-      <h1>Vitafolio <span style="color:var(--primary)">Super Admin</span></h1>
-      <p>Sign in with your super admin credentials to manage offline resume templates and application bug reports.</p>
-      <div id="loginError" class="alert hidden"></div>
-      <div class="field">
-        <label for="loginEmail">Email</label>
-        <input id="loginEmail" type="email" required placeholder="admin@vitafolio.local" />
+    <div class="login-shell">
+      <div class="login-brand-pane">
+        <div>
+          <div class="shield-badge">V</div>
+          <h1 style="margin:0 0 8px;font-size:26px;font-weight:800;">Vitafolio <span style="color:var(--primary)">Super Admin</span></h1>
+          <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.5;">Centralized operations console for offline resume templates, layout format validation, and real-time crash &amp; bug telemetry.</p>
+          <ul class="feature-list">
+            <li><span class="feature-dot"></span><span>Upload structured resume templates synced offline to mobile devices</span></li>
+            <li><span class="feature-dot"></span><span>Validate header, column, typography, and section order formats</span></li>
+            <li><span class="feature-dot"></span><span>Monitor auto-captured app exceptions and user bug reports</span></li>
+          </ul>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Protected by Argon2id + Role-Verified JWT</div>
       </div>
-      <div class="field">
-        <label for="loginPassword">Password</label>
-        <input id="loginPassword" type="password" required placeholder="••••••••" />
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Sign In to Admin Panel</button>
-    </form>
+
+      <form id="loginForm" class="login-form-pane">
+        <h2>Administrator Sign In</h2>
+        <p>Enter your super admin credentials to access the console.</p>
+        <div id="loginError" class="alert hidden"></div>
+        <div class="field">
+          <label for="loginEmail">Admin Email</label>
+          <input id="loginEmail" type="email" required autocomplete="email" placeholder="admin@vitafolio.local" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="pw-wrap">
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter your password" style="padding-right:58px;" />
+            <button type="button" id="togglePwBtn" class="pw-toggle">Show</button>
+          </div>
+        </div>
+        <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;height:44px;margin-top:6px;">Sign In to Console</button>
+      </form>
+    </div>
   </div>
 
   <div id="appView" class="layout hidden">
     <aside class="sidebar">
-      <div class="brand">Vitafolio <span>Admin</span></div>
+      <div class="brand">
+        <div>Vitafolio <span>Admin</span></div>
+        <span class="pill-live">ONLINE</span>
+      </div>
       <button class="nav-btn active" data-tab="overview">Overview</button>
       <button class="nav-btn" data-tab="templates">Resume Templates</button>
       <button class="nav-btn" data-tab="bugs">Bugs &amp; Reports</button>
       <button class="nav-btn" data-tab="users">Users</button>
       <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border);">
-        <div id="adminEmailLabel" style="font-size:12px;color:var(--muted);margin-bottom:8px;word-break:break-all;"></div>
-        <button id="logoutBtn" class="btn btn-danger btn-sm" style="width:100%;justify-content:center;">Sign Out</button>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">Signed in as</div>
+        <div id="adminEmailLabel" style="font-size:12.5px;font-weight:600;margin-bottom:10px;word-break:break-all;"></div>
+        <button id="logoutBtn" class="btn btn-danger btn-sm" style="width:100%;">Sign Out</button>
       </div>
     </aside>
 
     <main class="main">
       <div class="topbar">
-        <h2 id="pageTitle">Overview</h2>
+        <div>
+          <h2 id="pageTitle">Overview</h2>
+          <div id="pageSubtitle" class="topbar-sub">System health, template sync status, and active telemetry</div>
+        </div>
         <button id="refreshBtn" class="btn">Refresh Data</button>
       </div>
 
@@ -305,9 +428,11 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       <section id="tab-templates" class="hidden">
         <div class="split">
           <form id="templateForm" class="card">
-            <h3 style="margin-top:0;">Upload Resume Template</h3>
-            <p style="color:var(--muted);font-size:12px;margin-top:-6px;">Uploaded templates are synced by the mobile app and cached for offline use.</p>
+            <h3 id="tplFormTitle" style="margin:0 0 4px;">Create &amp; Upload Template</h3>
+            <p style="color:var(--muted);font-size:12px;margin:0 0 12px;">Define metadata, structured PDF layout format, and preview image for offline sync.</p>
             <div id="tplFormMsg" class="alert hidden"></div>
+            <input type="hidden" id="editingTemplateId" value="" />
+
             <div class="field">
               <label for="tplName">Template Name *</label>
               <input id="tplName" required placeholder="e.g. Aurora Executive" />
@@ -331,7 +456,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
                 </select>
               </div>
               <div class="field">
-                <label for="tplRenderer">Base PDF Renderer</label>
+                <label for="tplRenderer">Base Fallback Renderer</label>
                 <select id="tplRenderer">
                   <option value="modern">Modern</option>
                   <option value="ats">ATS</option>
@@ -351,20 +476,87 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
                 <input id="tplColor" type="color" value="#1565C0" style="height:40px;padding:4px;" />
               </div>
             </div>
+
+            <div class="section-divider">Template Format &amp; Structure (PDF Output)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field">
+                <label for="cfgHeader">Header Style</label>
+                <select id="cfgHeader">
+                  <option value="left_aligned">Left Aligned</option>
+                  <option value="centered">Centered</option>
+                  <option value="banner">Accent Banner</option>
+                  <option value="split">Split Header</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfgColumns">Column Layout</label>
+                <select id="cfgColumns">
+                  <option value="single_column">Single Column</option>
+                  <option value="two_column_left">Two Column (Left Sidebar)</option>
+                  <option value="two_column_right">Two Column (Right Sidebar)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field">
+                <label for="cfgFont">Font Family</label>
+                <select id="cfgFont">
+                  <option value="inter">Inter</option>
+                  <option value="roboto">Roboto</option>
+                  <option value="open_sans">Open Sans</option>
+                  <option value="helvetica">Helvetica</option>
+                  <option value="times">Times Serif</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfgSkills">Skills Display</label>
+                <select id="cfgSkills">
+                  <option value="chips">Skill Chips</option>
+                  <option value="comma_list">Comma List</option>
+                  <option value="bullets">Bullet Points</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field">
+                <label for="cfgMargin">Page Margin</label>
+                <select id="cfgMargin">
+                  <option value="normal">Normal</option>
+                  <option value="compact">Compact</option>
+                  <option value="spacious">Spacious</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfgScale">Font Scale (0.85 - 1.15)</label>
+                <input id="cfgScale" type="number" step="0.05" min="0.85" max="1.15" value="1.00" />
+              </div>
+            </div>
             <div class="field">
-              <label for="tplFile">Template Preview Image (PNG / JPG / WebP) *</label>
-              <input id="tplFile" type="file" accept="image/png,image/jpeg,image/webp" required />
+              <label>Included Sections (click to toggle)</label>
+              <div id="cfgSections" class="section-order-list"></div>
+            </div>
+
+            <div class="section-divider">Preview Asset</div>
+            <div class="field">
+              <label for="tplFile">Template Preview Image (PNG / JPG / WebP) <span id="tplFileReq">*</span></label>
+              <input id="tplFile" type="file" accept="image/png,image/jpeg,image/webp" />
               <div id="tplPreviewBox" class="preview-box hidden"><img id="tplPreviewImg" alt="Preview" /></div>
             </div>
-            <div style="display:flex;gap:14px;margin-bottom:14px;font-size:13px;">
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;font-size:13px;">
               <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text);">
                 <input id="tplActive" type="checkbox" checked style="width:auto;" /> Active
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text);">
+                <input id="cfgDividers" type="checkbox" checked style="width:auto;" /> Section Dividers
               </label>
               <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text);">
                 <input id="tplPhoto" type="checkbox" style="width:auto;" /> Requires Photo
               </label>
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Upload Template</button>
+            <div style="display:flex;gap:8px;">
+              <button type="submit" id="tplSubmitBtn" class="btn btn-primary" style="flex:1;">Save &amp; Publish Template</button>
+              <button type="button" id="tplCancelEditBtn" class="btn hidden">Cancel</button>
+            </div>
           </form>
 
           <div>
@@ -449,14 +641,42 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
   <script>
     const TOKEN_KEY = 'vitafolio_admin_access_token';
     const REFRESH_KEY = 'vitafolio_admin_refresh_token';
+    const ALL_SECTIONS = ['summary','experience','education','skills','projects','certifications','languages'];
+    let selectedSections = [...ALL_SECTIONS];
     let currentTab = 'overview';
     let uploadedBase64 = '';
     let uploadedMime = 'image/png';
+    let cachedTemplates = [];
     let cachedBugs = [];
 
     function esc(v) {
       return String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
+
+    function renderSectionChips() {
+      document.getElementById('cfgSections').innerHTML = ALL_SECTIONS.map((s) => {
+        const active = selectedSections.includes(s);
+        return '<span class="sec-chip ' + (active ? 'on' : '') + '" onclick="toggleSectionChip(\\'' + s + '\\')">' + (active ? '✓ ' : '+ ') + s + '</span>';
+      }).join('');
+    }
+    window.toggleSectionChip = (sec) => {
+      if (selectedSections.includes(sec)) {
+        if (selectedSections.length === 1) return;
+        selectedSections = selectedSections.filter((x) => x !== sec);
+      } else {
+        selectedSections.push(sec);
+      }
+      renderSectionChips();
+    };
+    renderSectionChips();
+
+    document.getElementById('togglePwBtn').addEventListener('click', () => {
+      const inp = document.getElementById('loginPassword');
+      const btn = document.getElementById('togglePwBtn');
+      const nextType = inp.type === 'password' ? 'text' : 'password';
+      inp.type = nextType;
+      btn.textContent = nextType === 'password' ? 'Show' : 'Hide';
+    });
 
     async function api(path, opts = {}) {
       const token = localStorage.getItem(TOKEN_KEY);
@@ -502,6 +722,9 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
       const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPassword').value;
       try {
@@ -517,6 +740,9 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
         await checkSession();
       } catch (err) {
         showLogin(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Console';
       }
     });
 
@@ -526,6 +752,13 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       showLogin();
     });
 
+    const tabSubtitles = {
+      overview: 'System health, template sync status, and active telemetry',
+      templates: 'Structured resume template definitions cached offline on mobile devices',
+      bugs: 'Auto-captured crashes and user-submitted issue reports',
+      users: 'Registered accounts and role assignments',
+    };
+
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         currentTab = btn.dataset.tab;
@@ -533,6 +766,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
         document.querySelectorAll('main > section').forEach((sec) => sec.classList.add('hidden'));
         document.getElementById('tab-' + currentTab).classList.remove('hidden');
         document.getElementById('pageTitle').textContent = btn.textContent;
+        document.getElementById('pageSubtitle').textContent = tabSubtitles[currentTab] || '';
         loadTab(currentTab);
       });
     });
@@ -568,7 +802,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
 
     document.getElementById('tplName').addEventListener('input', (e) => {
       const slugInput = document.getElementById('tplSlug');
-      if (!slugInput.dataset.touched) {
+      if (!slugInput.dataset.touched && !document.getElementById('editingTemplateId').value) {
         slugInput.value = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
       }
     });
@@ -589,31 +823,84 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       reader.readAsDataURL(file);
     });
 
+    function buildLayoutConfigPayload() {
+      return {
+        headerStyle: document.getElementById('cfgHeader').value,
+        columnLayout: document.getElementById('cfgColumns').value,
+        fontFamily: document.getElementById('cfgFont').value,
+        fontSizeScale: Number(document.getElementById('cfgScale').value),
+        sectionOrder: selectedSections,
+        showDividers: document.getElementById('cfgDividers').checked,
+        showProfileImage: document.getElementById('tplPhoto').checked,
+        skillStyle: document.getElementById('cfgSkills').value,
+        pageMargin: document.getElementById('cfgMargin').value,
+      };
+    }
+
+    function resetTemplateForm() {
+      document.getElementById('templateForm').reset();
+      document.getElementById('editingTemplateId').value = '';
+      document.getElementById('tplSlug').disabled = false;
+      delete document.getElementById('tplSlug').dataset.touched;
+      document.getElementById('tplFormTitle').textContent = 'Create & Upload Template';
+      document.getElementById('tplSubmitBtn').textContent = 'Save & Publish Template';
+      document.getElementById('tplFileReq').textContent = '*';
+      document.getElementById('tplCancelEditBtn').classList.add('hidden');
+      uploadedBase64 = '';
+      document.getElementById('tplPreviewBox').classList.add('hidden');
+      selectedSections = [...ALL_SECTIONS];
+      renderSectionChips();
+    }
+    document.getElementById('tplCancelEditBtn').addEventListener('click', resetTemplateForm);
+
     document.getElementById('templateForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msgBox = document.getElementById('tplFormMsg');
       msgBox.classList.add('hidden');
+      msgBox.classList.remove('alert-success');
+      const editingId = document.getElementById('editingTemplateId').value;
+
+      if (!editingId && !uploadedBase64) {
+        msgBox.textContent = 'Please select a preview image (PNG, JPG, or WebP).';
+        msgBox.classList.remove('hidden');
+        return;
+      }
+
+      const payload = {
+        name: document.getElementById('tplName').value.trim(),
+        description: document.getElementById('tplDesc').value.trim(),
+        category: document.getElementById('tplCategory').value,
+        baseRenderer: document.getElementById('tplRenderer').value,
+        atsRating: Number(document.getElementById('tplAts').value),
+        accentColorHex: document.getElementById('tplColor').value,
+        layoutConfig: buildLayoutConfigPayload(),
+        isActive: document.getElementById('tplActive').checked,
+        requiresProfileImage: document.getElementById('tplPhoto').checked,
+      };
+      if (!editingId) {
+        payload.slug = document.getElementById('tplSlug').value.trim();
+      }
+      if (uploadedBase64) {
+        payload.previewImageBase64 = uploadedBase64;
+        payload.previewMimeType = uploadedMime;
+      }
+
       try {
-        await api('/api/v1/admin/templates', {
-          method: 'POST',
-          body: JSON.stringify({
-            name: document.getElementById('tplName').value.trim(),
-            slug: document.getElementById('tplSlug').value.trim(),
-            description: document.getElementById('tplDesc').value.trim(),
-            category: document.getElementById('tplCategory').value,
-            baseRenderer: document.getElementById('tplRenderer').value,
-            atsRating: Number(document.getElementById('tplAts').value),
-            accentColorHex: document.getElementById('tplColor').value,
-            previewImageBase64: uploadedBase64,
-            previewMimeType: uploadedMime,
-            isActive: document.getElementById('tplActive').checked,
-            requiresProfileImage: document.getElementById('tplPhoto').checked,
-          }),
-        });
-        e.target.reset();
-        delete document.getElementById('tplSlug').dataset.touched;
-        uploadedBase64 = '';
-        document.getElementById('tplPreviewBox').classList.add('hidden');
+        if (editingId) {
+          await api('/api/v1/admin/templates/' + editingId, {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+          });
+        } else {
+          await api('/api/v1/admin/templates', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+        }
+        resetTemplateForm();
+        msgBox.textContent = editingId ? 'Template updated and version bumped.' : 'Template published for offline sync.';
+        msgBox.classList.add('alert-success');
+        msgBox.classList.remove('hidden');
         await loadTemplates();
       } catch (err) {
         msgBox.textContent = err.message;
@@ -621,31 +908,71 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       }
     });
 
+    window.editTemplate = (id) => {
+      const t = cachedTemplates.find((x) => x.id === id);
+      if (!t) return;
+      document.getElementById('editingTemplateId').value = t.id;
+      document.getElementById('tplName').value = t.name;
+      document.getElementById('tplSlug').value = t.slug;
+      document.getElementById('tplSlug').disabled = true;
+      document.getElementById('tplDesc').value = t.description;
+      document.getElementById('tplCategory').value = t.category;
+      document.getElementById('tplRenderer').value = t.baseRenderer;
+      document.getElementById('tplAts').value = t.atsRating;
+      document.getElementById('tplColor').value = t.accentColorHex;
+      document.getElementById('tplActive').checked = t.isActive;
+      document.getElementById('tplPhoto').checked = t.requiresProfileImage;
+
+      const cfg = t.layoutConfig || {};
+      document.getElementById('cfgHeader').value = cfg.headerStyle || 'left_aligned';
+      document.getElementById('cfgColumns').value = cfg.columnLayout || 'single_column';
+      document.getElementById('cfgFont').value = cfg.fontFamily || 'inter';
+      document.getElementById('cfgScale').value = cfg.fontSizeScale || 1.0;
+      document.getElementById('cfgSkills').value = cfg.skillStyle || 'chips';
+      document.getElementById('cfgMargin').value = cfg.pageMargin || 'normal';
+      document.getElementById('cfgDividers').checked = cfg.showDividers !== false;
+      selectedSections = Array.isArray(cfg.sectionOrder) && cfg.sectionOrder.length > 0 ? [...cfg.sectionOrder] : [...ALL_SECTIONS];
+      renderSectionChips();
+
+      document.getElementById('tplFormTitle').textContent = 'Edit Template: ' + t.name;
+      document.getElementById('tplSubmitBtn').textContent = 'Update Template (v' + (t.version + 1) + ')';
+      document.getElementById('tplFileReq').textContent = '(optional)';
+      document.getElementById('tplCancelEditBtn').classList.remove('hidden');
+      uploadedBase64 = '';
+      document.getElementById('tplPreviewImg').src = t.previewUrl;
+      document.getElementById('tplPreviewBox').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     async function loadTemplates() {
       const data = await api('/api/v1/admin/templates');
-      const list = data.templates || [];
+      cachedTemplates = data.templates || [];
       const grid = document.getElementById('templatesGrid');
-      if (list.length === 0) {
-        grid.innerHTML = '<div class="card"><p style="color:var(--muted);margin:0;">No uploaded templates yet. Use the form to upload a resume template.</p></div>';
+      if (cachedTemplates.length === 0) {
+        grid.innerHTML = '<div class="card"><p style="color:var(--muted);margin:0;">No uploaded templates yet. Use the structured form to publish a template.</p></div>';
         return;
       }
-      grid.innerHTML = list.map((t) =>
-        '<div class="tpl-card">' +
+      grid.innerHTML = cachedTemplates.map((t) => {
+        const cfg = t.layoutConfig || {};
+        const formatText = (cfg.headerStyle || 'left_aligned') + ' • ' + (cfg.columnLayout || 'single_column') + ' • ' + (cfg.fontFamily || 'inter');
+        return '<div class="tpl-card">' +
           '<div class="tpl-img"><img src="' + esc(t.previewUrl) + '" alt="' + esc(t.name) + '" /></div>' +
           '<div class="tpl-body">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
               '<strong>' + esc(t.name) + '</strong>' +
-              '<span class="badge ' + (t.isActive ? 'b-green' : 'b-gray') + '">' + (t.isActive ? 'Active' : 'Hidden') + '</span>' +
+              '<span class="badge ' + (t.isActive ? 'b-green' : 'b-gray') + '">' + (t.isActive ? 'Active v' + esc(t.version) : 'Hidden') + '</span>' +
             '</div>' +
+            '<div style="font-size:11.5px;color:var(--primary);font-weight:600;">' + esc(formatText) + '</div>' +
             '<div style="font-size:12px;color:var(--muted);">' + esc(t.slug) + ' • ' + esc(t.category) + ' • ATS ' + esc(t.atsRating) + '/5</div>' +
             '<div style="font-size:12px;color:var(--muted);flex:1;">' + esc(t.description) + '</div>' +
             '<div class="row-actions">' +
+              '<button class="btn btn-sm" onclick="editTemplate(\\'' + esc(t.id) + '\\')">Edit</button>' +
               '<button class="btn btn-sm" onclick="toggleTemplate(\\'' + esc(t.id) + '\\',' + (!t.isActive) + ')">' + (t.isActive ? 'Disable' : 'Enable') + '</button>' +
               '<button class="btn btn-danger btn-sm" onclick="deleteTemplate(\\'' + esc(t.id) + '\\')">Delete</button>' +
             '</div>' +
           '</div>' +
-        '</div>'
-      ).join('');
+        '</div>';
+      }).join('');
     }
 
     window.toggleTemplate = async (id, nextActive) => {

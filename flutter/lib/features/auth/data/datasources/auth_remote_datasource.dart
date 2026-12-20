@@ -291,6 +291,27 @@ class AuthRemoteDataSource {
     });
   }
 
+  Future<AuthUser> updateProfile({
+    String? fullName,
+    String? currentPassword,
+    String? newPassword,
+  }) async {
+    return _guard(() async {
+      final payload = <String, dynamic>{};
+      if (fullName != null) payload['fullName'] = fullName;
+      if (currentPassword != null) payload['currentPassword'] = currentPassword;
+      if (newPassword != null) payload['newPassword'] = newPassword;
+
+      final response = await _dio.patch<Map<String, dynamic>>(
+        '/api/v1/auth/me',
+        data: payload,
+      );
+      return AuthUser.fromJson(
+        response.data?['user'] as Map<String, dynamic>? ?? const {},
+      );
+    });
+  }
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();

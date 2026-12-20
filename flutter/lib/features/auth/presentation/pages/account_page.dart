@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:vitafolio/app/constants/app_spacing.dart';
 import 'package:vitafolio/app/router.dart';
 import 'package:vitafolio/core/bugs/bug_report_service.dart';
+import 'package:vitafolio/core/security/input_validator.dart';
 import 'package:vitafolio/core/theme/theme_provider.dart';
 import 'package:vitafolio/features/auth/presentation/viewmodels/auth_viewmodel.dart';
+import 'package:vitafolio/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:vitafolio/shared/widgets/buttons/primary_button.dart';
 
 class AccountPage extends ConsumerWidget {
@@ -147,6 +149,11 @@ class AccountPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
+            _EditProfileCard(
+              initialName: user.fullName,
+              hasPassword: user.hasPassword,
+            ),
+            const SizedBox(height: AppSpacing.md),
             const _ThemeToggleCard(),
             const SizedBox(height: AppSpacing.md),
             _BugReportCard(userEmail: user.email),
@@ -216,6 +223,185 @@ class _ThemeToggleCard extends ConsumerWidget {
         onChanged: (_) {
           ref.read(themeModeProvider.notifier).toggleTheme(theme.brightness);
         },
+      ),
+    );
+  }
+}
+
+class _EditProfileCard extends ConsumerStatefulWidget {
+  const _EditProfileCard({
+    required this.initialName,
+    required this.hasPassword,
+  });
+
+  final String initialName;
+  final bool hasPassword;
+
+  @override
+  ConsumerState<_EditProfileCard> createState() => _EditProfileCardState();
+}
+
+class _EditProfileCardState extends ConsumerState<_EditProfileCard> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  bool _showPasswordFields = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void didUpdateWidget(covariant _EditProfileCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialName != widget.initialName &&
+        _nameController.text == oldWidget.initialName) {
+      _nameController.text = widget.initialName;
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final ok = await ref.read(authViewModelProvider.notifier).updateProfile(
+          fullName: _nameController.text.trim(),
+          currentPassword: _showPasswordFields && widget.hasPassword
+              ? _currentPasswordController.text
+              : null,
+          newPassword: _showPasswordFields &&
+                  _newPasswordController.text.isNotEmpty
+              ? _newPasswordController.text
+              : null,
+        );
+
+    if (ok && mounted) {
+      _currentPasswordController.clear();
+      _newPasswordController.clear();
+      setState(() => _showPasswordFields = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile updated successfully.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authState = ref.watch(authViewModelProvider);
+    final theme = Theme.of(context);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.manage_accounts_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    'Edit Account Details',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (authState.errorMessage != null) ...[
+                AuthStatusBanner(message: authState.errorMessage!),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Full Name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                validator: (v) => InputValidator.validateName(
+                  v,
+                  fieldName: 'Full name',
+                  maxLength: 80,
+                ),
+              ),
+              if (widget.hasPassword) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => setState(
+                      () => _showPasswordFields = !_showPasswordFields,
+                    ),
+                    icon: Icon(
+                      _showPasswordFields
+                          ? Icons.expand_less
+                          : Icons.lock_reset_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      _showPasswordFields
+                          ? 'Hide password fields'
+                          : 'Change password',
+                    ),
+                  ),
+                ),
+                if (_showPasswordFields) ...[
+                  TextFormField(
+                    controller: _currentPasswordController,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Current Password',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                    validator: (v) {
+                      if (_newPasswordController.text.isNotEmpty &&
+                          (v == null || v.isEmpty)) {
+                        return 'Current password is required.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextFormField(
+                    controller: _newPasswordController,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'New Password',
+                      prefixIcon: Icon(Icons.lock_reset),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return null;
+                      return InputValidator.validatePassword(v);
+                    },
+                  ),
+                ],
+              ],
+              const SizedBox(height: AppSpacing.md),
+              PrimaryButton(
+                label: 'Save Profile Changes',
+                isLoading: authState.isLoading,
+                onPressed: _save,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

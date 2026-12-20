@@ -12,6 +12,7 @@ import {
   registerSchema,
   resendVerificationSchema,
   resetPasswordSchema,
+  updateProfileSchema,
   verifyEmailSchema,
 } from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
@@ -150,6 +151,12 @@ export function registerAuthRoutes(
 
   app.get('/api/v1/auth/me', { preHandler: requireAuth }, async (request) => {
     const user = await authService.getMe(request.authUser!.id);
+    return { user };
+  });
+
+  app.patch('/api/v1/auth/me', { preHandler: requireAuth }, async (request) => {
+    const input = parseBody(updateProfileSchema, request.body);
+    const user = await authService.updateProfile(request.authUser!.id, input);
     return { user };
   });
 }

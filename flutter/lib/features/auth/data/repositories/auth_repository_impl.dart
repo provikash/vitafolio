@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:vitafolio/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:vitafolio/features/auth/data/datasources/auth_token_storage.dart';
 import 'package:vitafolio/features/auth/data/datasources/google_sign_in_service.dart';
+import 'package:vitafolio/features/auth/domain/entities/auth_exception.dart';
 import 'package:vitafolio/features/auth/domain/entities/auth_session.dart';
 import 'package:vitafolio/features/auth/domain/entities/auth_user.dart';
 import 'package:vitafolio/features/auth/domain/repositories/auth_repository.dart';
@@ -48,6 +49,7 @@ class AuthRepositoryImpl implements AuthRepository {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
     );
+    await _tokenStorage.saveCachedUser(session.user);
     return session;
   }
 
@@ -70,6 +72,7 @@ class AuthRepositoryImpl implements AuthRepository {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
     );
+    await _tokenStorage.saveCachedUser(session.user);
     return session;
   }
 
@@ -84,22 +87,32 @@ class AuthRepositoryImpl implements AuthRepository {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
     );
+    await _tokenStorage.saveCachedUser(session.user);
     return session;
   }
 
   @override
   Future<AuthUser?> restoreSession() async {
+    final refreshToken = await _tokenStorage.getRefreshToken();
+    final accessToken = await _tokenStorage.getAccessToken();
+    if ((refreshToken == null || refreshToken.isEmpty) &&
+        (accessToken == null || accessToken.isEmpty)) {
+      return null;
+    }
+
     try {
-      final refreshToken = await _tokenStorage.getRefreshToken();
-      final accessToken = await _tokenStorage.getAccessToken();
-      if ((refreshToken == null || refreshToken.isEmpty) &&
-          (accessToken == null || accessToken.isEmpty)) {
+      final user = await _remoteDataSource.getMe();
+      await _tokenStorage.saveCachedUser(user);
+      return user;
+    } on AuthException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await _tokenStorage.clearTokens();
         return null;
       }
-
-      return await _remoteDataSource.getMe();
+      // Keep cached session active during temporary network/server outages
+      return _tokenStorage.getCachedUser();
     } catch (_) {
-      return null;
+      return _tokenStorage.getCachedUser();
     }
   }
 
@@ -146,5 +159,30 @@ class AuthRepositoryImpl implements AuthRepository {
       otp: otp,
       newPassword: newPassword,
     );
+  }
+
+  @override
+  Future<AuthUser> updateProfile({
+    String? fullName,
+    String? currentPassword,
+    String? newPassword,
+  }) async {
+    final updated = await _remoteDataSource.updateProfile(
+      fullName: fullName,
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    await _tokenStorage.saveCachedUser(updated);
+    return updated;
+  }
+
+  @override
+  Future<bool> hasSkippedLogin() {
+    return _tokenStorage.hasSkippedLogin();
+  }
+
+  @override
+  Future<void> markLoginSkipped() {
+    return _tokenStorage.markLoginSkipped();
   }
 }

@@ -35,4 +35,14 @@ abstract interface class AuthRepository {
     required String otp,
     required String newPassword,
   });
+
+  Future<AuthUser> updateProfile({
+    String? fullName,
+    String? currentPassword,
+    String? newPassword,
+  });
+
+  Future<bool> hasSkippedLogin();
+
+  Future<void> markLoginSkipped();
 }

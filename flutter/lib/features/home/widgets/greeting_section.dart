@@ -9,13 +9,9 @@ class GreetingSection extends ConsumerWidget {
   const GreetingSection({
     super.key,
     this.profileButtonKey,
-    this.helpButtonKey,
-    this.onStartTutorial,
   });
 
   final Key? profileButtonKey;
-  final Key? helpButtonKey;
-  final VoidCallback? onStartTutorial;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,22 +48,6 @@ class GreetingSection extends ConsumerWidget {
               ],
             ),
           ),
-          if (onStartTutorial != null) ...[
-            IconButton.filledTonal(
-              key: helpButtonKey,
-              onPressed: onStartTutorial,
-              icon: const Icon(Icons.help_outline, size: 20),
-              tooltip: 'App Tutorial',
-              style: IconButton.styleFrom(
-                backgroundColor: theme.colorScheme.surfaceContainerHigh,
-                foregroundColor: theme.colorScheme.onSurfaceVariant,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-          ],
           // Profile / Account Button
           IconButton.filledTonal(
             key: profileButtonKey,

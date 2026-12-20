@@ -7,8 +7,11 @@ import 'package:vitafolio/data/models/resume_model.dart';
 import 'package:vitafolio/data/repositories/resume_repository.dart';
 import 'package:vitafolio/data/repositories/repository_provider.dart';
 
+import 'package:vitafolio/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vitafolio/features/resume/domain/repositories/resume_repository.dart' as domain;
 import 'package:vitafolio/features/resume/presentation/providers/resume_domain_providers.dart';
+
+import 'features/auth/auth_viewmodel_test.dart';
 
 class FakeDomainResumeRepository implements domain.ResumeRepository {
   @override
@@ -55,6 +58,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           resumeRepositoryProvider.overrideWithValue(FakeResumeRepository()),
           cleanResumeRepositoryProvider.overrideWithValue(FakeDomainResumeRepository()),
         ],

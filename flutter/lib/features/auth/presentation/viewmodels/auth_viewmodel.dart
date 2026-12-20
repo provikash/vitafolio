@@ -258,6 +258,37 @@ class AuthViewModel extends StateNotifier<AuthState> {
     }
   }
 
+  Future<bool> updateProfile({
+    String? fullName,
+    String? currentPassword,
+    String? newPassword,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true, clearInfo: true);
+    try {
+      final updatedUser = await _repository.updateProfile(
+        fullName: fullName,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      state = state.copyWith(
+        user: updatedUser,
+        isLoading: false,
+        infoMessage: 'Profile updated successfully.',
+      );
+      return true;
+    } catch (error, stackTrace) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _formatError(error, stackTrace, 'updateProfile'),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> hasSkippedLogin() => _repository.hasSkippedLogin();
+
+  Future<void> markLoginSkipped() => _repository.markLoginSkipped();
+
   Future<void> logout({bool allDevices = false}) async {
     state = state.copyWith(isLoading: true, clearError: true, clearInfo: true);
     try {

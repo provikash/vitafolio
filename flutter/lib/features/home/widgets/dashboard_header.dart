@@ -7,13 +7,9 @@ class DashboardHeader extends ConsumerWidget {
   const DashboardHeader({
     super.key,
     this.profileButtonKey,
-    this.helpButtonKey,
-    this.onStartTutorial,
   });
 
   final Key? profileButtonKey;
-  final Key? helpButtonKey;
-  final VoidCallback? onStartTutorial;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,11 +23,7 @@ class DashboardHeader extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GreetingSection(
-            profileButtonKey: profileButtonKey,
-            helpButtonKey: helpButtonKey,
-            onStartTutorial: onStartTutorial,
-          ),
+          GreetingSection(profileButtonKey: profileButtonKey),
           const SizedBox(height: AppSpacing.md),
         ],
       ),

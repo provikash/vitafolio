@@ -133,6 +133,10 @@ class TemplateSyncService {
 
     final categoryStr = json['category']?.toString() ?? 'professional';
     final colorHex = json['accentColorHex']?.toString() ?? '#1565C0';
+    final rawLayout = json['layoutConfig'];
+    final layoutConfig = rawLayout is Map<String, dynamic>
+        ? TemplateLayoutConfig.fromJson(rawLayout)
+        : null;
 
     return ResumeTemplate(
       id: slug,
@@ -147,6 +151,7 @@ class TemplateSyncService {
       requiresProfileImage: json['requiresProfileImage'] == true,
       localPreviewPath: json['localPreviewPath']?.toString(),
       baseRenderer: json['baseRenderer']?.toString() ?? 'modern',
+      layoutConfig: layoutConfig,
       isRemote: true,
       version: (json['version'] as num?)?.toInt() ?? 1,
     );
