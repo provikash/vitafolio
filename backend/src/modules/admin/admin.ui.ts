@@ -138,6 +138,16 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
     @media (max-width: 820px) {
       .login-shell { grid-template-columns: 1fr; }
       .login-brand-pane { display: none; }
+      .login-form-pane { padding: 28px 22px; }
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .form-row-2 { grid-template-columns: 1fr; }
     }
 
     .field { margin-bottom: 14px; }
@@ -158,9 +168,20 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
 
     /* Main Admin Layout */
     .layout { display: flex; min-height: 100vh; }
+    .mobile-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
     .sidebar {
       width: 256px;
-      background: rgba(15, 23, 42, 0.96);
+      background: rgba(15, 23, 42, 0.98);
       border-right: 1px solid var(--border);
       padding: 20px 14px;
       display: flex;
@@ -168,6 +189,14 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       gap: 6px;
       flex-shrink: 0;
     }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.6);
+      z-index: 39;
+    }
+    .sidebar-backdrop.open { display: block; }
     .brand {
       font-weight: 800;
       font-size: 17px;
@@ -203,14 +232,14 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       border-color: rgba(232,160,36,.38);
       color: var(--primary);
     }
-    .main { flex: 1; padding: 24px 30px; overflow-x: auto; }
+    .main { flex: 1; min-width: 0; padding: 24px 30px; overflow-x: hidden; }
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 22px;
-      padding-bottom: 16px;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
@@ -218,28 +247,56 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
     .topbar-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
     .grid-4 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
     }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
+      min-width: 0;
     }
     .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .kpi-val { font-size: 30px; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; }
+    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; }
     .split {
       display: grid;
-      grid-template-columns: 440px 1fr;
+      grid-template-columns: minmax(340px, 430px) 1fr;
       gap: 20px;
       align-items: start;
     }
-    @media (max-width: 1120px) {
-      .layout { flex-direction: column; }
-      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .table-wrap table { min-width: 560px; }
+    @media (max-width: 1080px) {
       .split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .mobile-header { display: flex; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 265px;
+        z-index: 40;
+        transform: translateX(-100%);
+        transition: transform .2s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .main { padding: 16px; }
+      .card { padding: 14px; }
+      .topbar h2 { font-size: 19px; }
+    }
+    @media (max-width: 600px) {
+      .filters > * { max-width: 100% !important; flex: 1 1 100%; }
+      .tpl-grid { grid-template-columns: 1fr; }
+      .kpi-val { font-size: 24px; }
     }
     .section-divider {
       font-size: 11px;
@@ -392,7 +449,15 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
   </div>
 
   <div id="appView" class="layout hidden">
-    <aside class="sidebar">
+    <header class="mobile-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button id="mobileMenuBtn" type="button" class="btn btn-sm" aria-label="Open menu">☰ Menu</button>
+        <strong style="font-size:16px;">Vitafolio <span style="color:var(--primary)">Admin</span></strong>
+      </div>
+      <span class="pill-live">ONLINE</span>
+    </header>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="sidebarNav" class="sidebar">
       <div class="brand">
         <div>Vitafolio <span>Admin</span></div>
         <span class="pill-live">ONLINE</span>
@@ -445,7 +510,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
               <label for="tplDesc">Description *</label>
               <textarea id="tplDesc" rows="2" required placeholder="Short summary of the template layout"></textarea>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-row-2">
               <div class="field">
                 <label for="tplCategory">Category</label>
                 <select id="tplCategory">
@@ -466,7 +531,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
                 </select>
               </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-row-2">
               <div class="field">
                 <label for="tplAts">ATS Rating (1-5)</label>
                 <input id="tplAts" type="number" min="1" max="5" value="5" />
@@ -478,7 +543,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
             </div>
 
             <div class="section-divider">Template Format &amp; Structure (PDF Output)</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-row-2">
               <div class="field">
                 <label for="cfgHeader">Header Style</label>
                 <select id="cfgHeader">
@@ -497,7 +562,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
                 </select>
               </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-row-2">
               <div class="field">
                 <label for="cfgFont">Font Family</label>
                 <select id="cfgFont">
@@ -517,7 +582,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
                 </select>
               </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-row-2">
               <div class="field">
                 <label for="cfgMargin">Page Margin</label>
                 <select id="cfgMargin">
@@ -589,7 +654,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
             </select>
             <input id="bugSearch" placeholder="Search bugs..." />
           </div>
-          <div style="overflow-x:auto;">
+          <div class="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -609,8 +674,9 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       </section>
 
       <section id="tab-users" class="hidden">
-        <div class="card" style="overflow-x:auto;">
-          <table>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
             <thead>
               <tr>
                 <th>Name</th>
@@ -622,7 +688,8 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
               </tr>
             </thead>
             <tbody id="usersTableBody"></tbody>
-          </table>
+            </table>
+          </div>
         </div>
       </section>
     </main>
@@ -759,6 +826,16 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
       users: 'Registered accounts and role assignments',
     };
 
+    function closeMobileNav() {
+      document.getElementById('sidebarNav').classList.remove('open');
+      document.getElementById('sidebarBackdrop').classList.remove('open');
+    }
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('sidebarNav').classList.add('open');
+      document.getElementById('sidebarBackdrop').classList.add('open');
+    });
+    document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileNav);
+
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         currentTab = btn.dataset.tab;
@@ -767,6 +844,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
         document.getElementById('tab-' + currentTab).classList.remove('hidden');
         document.getElementById('pageTitle').textContent = btn.textContent;
         document.getElementById('pageSubtitle').textContent = tabSubtitles[currentTab] || '';
+        closeMobileNav();
         loadTab(currentTab);
       });
     });
@@ -1041,7 +1119,7 @@ export const ADMIN_PANEL_HTML = `<!doctype html>
         '<p style="color:var(--muted);font-size:13px;">Platform: ' + esc(b.platform || '-') + ' • App: ' + esc(b.appVersion || '-') + ' • Hits: ' + esc(b.occurrenceCount) + ' • User: ' + esc(b.userEmail || 'Anonymous') + '</p>' +
         '<div class="field"><label>Message</label><pre>' + esc(b.message) + '</pre></div>' +
         (b.stackTrace ? '<div class="field"><label>Stack Trace</label><pre>' + esc(b.stackTrace) + '</pre></div>' : '') +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+        '<div class="form-row-2">' +
           '<div class="field"><label>Status</label><select id="modalBugStatus">' +
             ['open','investigating','resolved','dismissed'].map((s) => '<option value="' + s + '"' + (b.status === s ? ' selected' : '') + '>' + s + '</option>').join('') +
           '</select></div>' +
